@@ -85,7 +85,7 @@ jobs:
           fetch "$KERNEL_REPO" "$KERNEL_SHA" "$HOME/ksrc"
           fetch "$AK3_REPO" "$AK3_SHA" "$HOME/ak3"
           git init -q "$HOME/p3sdrv"
-          git -C "$HOME/p3sdrv" sparse-checkout set drivers/input/wacom drivers/sensors/vl53l5
+          git -C "$HOME/p3sdrv" sparse-checkout set drivers/input/wacom drivers/sensors/vl53l5 include/uapi/linux/sensor
           git -C "$HOME/p3sdrv" fetch -q --depth 1 --filter=blob:none "$KERNEL_REPO" "$P3S_DRIVERS_SHA"
           git -C "$HOME/p3sdrv" checkout -q FETCH_HEAD
           ls "$HOME/p3sdrv/drivers/input/wacom" "$HOME/p3sdrv/drivers/sensors/vl53l5" | head -40

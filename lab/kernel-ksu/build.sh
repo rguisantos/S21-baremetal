@@ -43,6 +43,11 @@ for d in input/wacom sensors/vl53l5; do
   echo "obj-y += $d/ # p3s: lab/kernel-ksu" >> drivers/Makefile
   echo "driver p3s importado: drivers/$d"
 done
+# header uapi do VL53L5 que acompanha o driver LEGO
+h=include/uapi/linux/sensor/range_sensor.h
+if [ ! -f $h ]; then
+  mkdir -p "$(dirname $h)" && cp "$P3S_DRIVERS_SRC/$h" $h && echo "header p3s importado: $h"
+fi
 
 # Includes relativos do TUI quebram o build com O= (scripts/patches, A0)
 TUI_PATCH=$HERE/../../scripts/patches/p3s-tui-srctree.patch
