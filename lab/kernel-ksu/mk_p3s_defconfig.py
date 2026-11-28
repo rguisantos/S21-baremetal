@@ -26,9 +26,9 @@ def derive(t2s_text, delta_text):
     present = {l.strip() for l in lines}
     removes, adds = [], []
     for raw in delta_text.splitlines():
-        if raw.startswith('-CONFIG_'):
+        if raw.startswith('-') and symbol(raw[1:]):
             removes.append(raw[1:].strip())
-        elif raw.startswith('+CONFIG_'):
+        elif raw.startswith('+') and symbol(raw[1:]):
             adds.append(raw[1:].strip())
     missing = [r for r in removes if r not in present]
     if missing:

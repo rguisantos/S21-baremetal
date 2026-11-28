@@ -10,7 +10,8 @@ está em [`lab/kernel-ksu/`](../lab/kernel-ksu/).
 | Peça | Origem fixada |
 |---|---|
 | Fonte do kernel | Samsung OSRC **G996BXXUEHYD5**, Linux 5.4.242, importada em `xfwdrev/android_kernel_samsung_ex2100@9a7841b` (branch `OSRC`) |
-| Defconfig p3s | `exynos2100-t2sxxx_defconfig` da fonte + [delta t2s→p3s](../lab/kernel-ksu/p3s_defconfig_delta.txt) (26 linhas: painel S6E3HAD, Wi-Fi BCM4389, câmeras, S Pen W9020, laser VL53L5) |
+| Defconfig p3s | `exynos2100-t2sxxx_defconfig` da fonte + [delta t2s→p3s](../lab/kernel-ksu/p3s_defconfig_delta.txt) (painel S6E3HAD, Wi-Fi BCM4389, câmeras, S Pen W9020, laser VL53L5, sem RBIN) |
+| Drivers só do p3s | `drivers/input/wacom` (S Pen) e `drivers/sensors/vl53l5` (laser AF): a Samsung não os põe na fonte do G996B; vêm da árvore universal2100 GXJE (`xfwdrev@ebaac6c`), ligados como os outros drivers LEGO |
 | KernelSU Next | `v3.4.0-legacy` (`8af3d4f`), branch para kernels não-GKI, gancho por tabela de syscalls |
 | Toolchain | Clang r383902 e GNU 4.9 do AOSP, os mesmos do `README_Kernel.txt` e dos [pins do A0](references/capture-a0-build-pins-hzc2.json); hashes do `clang`, `clang.real` e `ld.lld` conferidos |
 | Empacotamento | `osm0sis/AnyKernel3@41f04bd` com [`anykernel.sh`](../lab/kernel-ksu/anykernel/anykernel.sh) próprio |

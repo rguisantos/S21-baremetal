@@ -10,6 +10,9 @@
 #   AK3_DIR   checkout do osm0sis/AnyKernel3
 #   DIST      diretório de saída
 #   KSU_DIR   checkout git do KernelSU-Next (padrão: $KSRC/KernelSU-Next)
+#   P3S_DRIVERS_SRC  árvore Samsung com drivers/input/wacom e drivers/sensors/vl53l5
+#             (drivers LEGO só do p3s, ausentes da fonte G996B)
+#   STOP_AFTER_CONFIG=1  para depois de conferir o .config
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -29,6 +32,17 @@ else
     "$HERE/p3s_defconfig_delta.txt" arch/arm64/configs/$DEFCONFIG
 fi
 cp "$HERE/ksu.config" arch/arm64/configs/ksu.config
+
+# 1b) drivers do p3s que a Samsung só inclui na fonte do G998B (S Pen W9020 e
+# sensor laser VL53L5), ligados como os demais drivers LEGO da árvore
+for d in input/wacom sensors/vl53l5; do
+  [ -d drivers/$d ] && continue
+  [ -n "${P3S_DRIVERS_SRC:-}" ] && [ -d "$P3S_DRIVERS_SRC/drivers/$d" ] || { echo "falta drivers/$d (P3S_DRIVERS_SRC)"; exit 1; }
+  cp -a "$P3S_DRIVERS_SRC/drivers/$d" drivers/$d
+  sed -i "0,/^endmenu/s||source \"drivers/$d/Kconfig\" # p3s: lab/kernel-ksu\nendmenu|" drivers/Kconfig
+  echo "obj-y += $d/ # p3s: lab/kernel-ksu" >> drivers/Makefile
+  echo "driver p3s importado: drivers/$d"
+done
 
 # Includes relativos do TUI quebram o build com O= (scripts/patches, A0)
 TUI_PATCH=$HERE/../../scripts/patches/p3s-tui-srctree.patch
@@ -55,7 +69,9 @@ MK=(make O=out ARCH=arm64 LLVM=1 HOSTCC=gcc HOSTCXX=g++
     CLANG_TRIPLE=aarch64-linux-gnu-)
 
 "${MK[@]}" $DEFCONFIG ksu.config
-python3 "$HERE/check_config.py" out/.config "$HERE/p3s_defconfig_delta.txt" "$HERE/ksu.config"
+python3 "$HERE/check_config.py" out/.config "$HERE/p3s_defconfig_delta.txt" "$HERE/ksu.config" \
+  arch/arm64/configs/$DEFCONFIG
+[ "${STOP_AFTER_CONFIG:-0}" = 1 ] && { echo "STOP_AFTER_CONFIG: só configuração"; exit 0; }
 "${MK[@]}" -j"$JOBS"
 rm -rf out/mods
 "${MK[@]}" INSTALL_MOD_PATH="$PWD/out/mods" INSTALL_MOD_STRIP=1 modules_install

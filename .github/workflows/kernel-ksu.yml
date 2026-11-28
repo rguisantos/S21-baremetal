@@ -40,6 +40,9 @@ env:
   # Fonte oficial Samsung importada do Open Source Release Center
   KERNEL_REPO: https://github.com/xfwdrev/android_kernel_samsung_ex2100
   KERNEL_SHA: 9a7841ba1338ebeed042ce19b129f9de536e0a47   # "Import from OSRC G996BXXUEHYD5"
+  # Drivers LEGO só do p3s (S Pen W9020, laser VL53L5): ausentes da fonte do
+  # G996B; copiados da árvore universal2100 GXJE (Samsung 5.4.242)
+  P3S_DRIVERS_SHA: ebaac6c1034cc9e3a9b26348e6d3051d115aee32
   KSU_REPO: https://github.com/KernelSU-Next/KernelSU-Next
   KSU_REF: v3.4.0-legacy                                 # 8af3d4fec33be32fa5d3f8dae4f380fac45bf2cd
   KSU_SHA: 8af3d4fec33be32fa5d3f8dae4f380fac45bf2cd
@@ -81,6 +84,11 @@ jobs:
           }
           fetch "$KERNEL_REPO" "$KERNEL_SHA" "$HOME/ksrc"
           fetch "$AK3_REPO" "$AK3_SHA" "$HOME/ak3"
+          git init -q "$HOME/p3sdrv"
+          git -C "$HOME/p3sdrv" sparse-checkout set drivers/input/wacom drivers/sensors/vl53l5
+          git -C "$HOME/p3sdrv" fetch -q --depth 1 --filter=blob:none "$KERNEL_REPO" "$P3S_DRIVERS_SHA"
+          git -C "$HOME/p3sdrv" checkout -q FETCH_HEAD
+          ls "$HOME/p3sdrv/drivers/input/wacom" "$HOME/p3sdrv/drivers/sensors/vl53l5" | head -40
           pins=docs/references/capture-a0-build-pins-hzc2.json
           archive() { # <url> <dir>
             mkdir -p "$2"
@@ -120,7 +128,7 @@ jobs:
 
       - name: Build kernel and AnyKernel3 zip
         run: |
-          KSRC=$HOME/ksrc CLANG_DIR=$HOME/clang GCC_DIR=$HOME/gcc GCC32_DIR=$HOME/gcc32 AK3_DIR=$HOME/ak3 DIST=$PWD/dist \
+          KSRC=$HOME/ksrc CLANG_DIR=$HOME/clang GCC_DIR=$HOME/gcc GCC32_DIR=$HOME/gcc32 AK3_DIR=$HOME/ak3 P3S_DRIVERS_SRC=$HOME/p3sdrv DIST=$PWD/dist \
             bash lab/kernel-ksu/build.sh 2>&1 | tee build.log | grep -vE '^  (CC|AR|LD|AS|OBJCOPY|GEN|HOSTCC|CHK|UPD|MODPOST|SYMLINK|DTC|SIGN|STRIP|INSTALL) '
           exit "${PIPESTATUS[0]}"
 

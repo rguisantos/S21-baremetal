@@ -4545,3 +4545,9 @@ do A0, mesmos argumentos de make e patch TUI para `O=`. KernelSU Next
 zip troca os módulos do vendor_boot pelos do build (lista e ordem stock),
 faz backup de boot/vendor_boot e recusa boot com Magisk. Testes do kit
 (4, dash e bash) no baseline. Nada executado no aparelho.
+Primeiro build (run 46188771636): a conferência do `.config` pegou o que o
+G996B não tem. Os drivers LEGO do S Pen (`input/wacom`) e do laser
+(`sensors/vl53l5`) só vêm na fonte do G998B; o kit os copia da árvore GXJE
+fixada. E o delta passou a levar também as linhas `# ... is not set`
+(o p3s desliga RBIN, que é `default y`). `check_config.py` agora lista as
+opções do defconfig que o Kconfig descartou.

@@ -17,12 +17,17 @@ FRAG = open(os.path.join(HERE, 'ksu.config')).read()
 SHELLS = [s for s in ('dash', 'bash', 'busybox') if shutil.which(s)]
 
 
+def _delta(sign):
+    return [l[1:] for l in DELTA.splitlines()
+            if l.startswith(sign) and mk_p3s_defconfig.symbol(l[1:])]
+
+
 def removes():
-    return [l[1:] for l in DELTA.splitlines() if l.startswith('-CONFIG_')]
+    return _delta('-')
 
 
 def adds():
-    return [l[1:] for l in DELTA.splitlines() if l.startswith('+CONFIG_')]
+    return _delta('+')
 
 
 def test_defconfig_derivation():
@@ -60,6 +65,13 @@ def test_check_config():
     assert 'CONFIG_KSU_SYSCALL_TABLE_HOOK' in joined
     assert 'CONFIG_KDP_CRED' in joined
     assert 'CONFIG_BCM4375' in joined
+    assert 'CONFIG_RBIN' in check_config.check(good_config() + 'CONFIG_RBIN=y\n', DELTA, FRAG)[0]
+
+
+def test_dropped_report():
+    defconfig = 'CONFIG_A=y\nCONFIG_B=m\n# CONFIG_C is not set\nCONFIG_UH=y\nCONFIG_KDP_CRED=y\n'
+    config = 'CONFIG_A=y\n# CONFIG_UH is not set\n'
+    assert check_config.dropped(config, defconfig, FRAG) == ['CONFIG_B=m -> None']
 
 
 def write(path, text):
