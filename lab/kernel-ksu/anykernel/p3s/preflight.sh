@@ -8,8 +8,18 @@ p3s_part() { # <nome> -> caminho do bloco
   return 1
 }
 
+p3s_magisk_state() { # <img> <workdir> -> clean | magisk | noramdisk | unknown
+  rm -rf "$2"; mkdir -p "$2"
+  ( cd "$2" && magiskboot unpack "$1" ) >/dev/null 2>&1
+  # No One UI 7 a boot.img normalmente não tem ramdisk (fica no vendor_boot):
+  # sem ramdisk não há Magisk para achar aqui, não é anomalia.
+  [ -f "$2/ramdisk.cpio" ] || { echo noramdisk; return 0; }
+  ( cd "$2" && magiskboot cpio ramdisk.cpio test ) >/dev/null 2>&1
+  case $? in 0) echo clean;; 1) echo magisk;; *) echo unknown;; esac
+}
+
 p3s_preflight() {
-  local bl when bak tmp p dev rc
+  local bl when bak p dev bstate vstate vmounted
 
   bl=$(getprop ro.boot.bootloader 2>/dev/null)
   [ "$bl" ] || bl=$(sed -n 's/.*androidboot.bootloader=\([^ ]*\).*/\1/p' /proc/cmdline)
@@ -36,23 +46,24 @@ p3s_preflight() {
   (cd "$bak" && sha256sum boot.img vendor_boot.img > SHA256SUMS)
   ui_print "Backup: /sdcard/ksun-p3s-backup/$when"
 
-  # Magisk e KernelSU não convivem: exigir o boot sem Magisk.
-  tmp=$AKHOME/p3s-check
-  mkdir -p "$tmp"
-  (cd "$tmp" && magiskboot unpack "$bak/boot.img" >/dev/null 2>&1 \
-     && magiskboot cpio ramdisk.cpio test >/dev/null 2>&1)
-  rc=$?
-  rm -rf "$tmp"
-  case $rc in
-    0) ;;
-    1) abort "Magisk no boot. Desinstale o Magisk (Restaurar imagens) e grave de novo. Abortando...";;
-    *) ui_print "Aviso: ramdisk do boot não é o stock (teste magiskboot=$rc).";;
-  esac
+  # Magisk e KernelSU não convivem: exigir boot e vendor_boot sem Magisk.
+  rm -rf "$AKHOME/p3s-check"
+  bstate=$(p3s_magisk_state "$bak/boot.img" "$AKHOME/p3s-check/boot")
+  vstate=$(p3s_magisk_state "$bak/vendor_boot.img" "$AKHOME/p3s-check/vendor_boot")
+  rm -rf "$AKHOME/p3s-check"
+  ui_print "Magisk: boot=$bstate vendor_boot=$vstate"
+  case $bstate in magisk) abort "Magisk no boot. Desinstale o Magisk (Restaurar imagens) e grave de novo. Abortando...";; esac
+  case $vstate in magisk) abort "Magisk no vendor_boot. Desinstale o Magisk (Restaurar imagens) e grave de novo. Abortando...";; esac
 
-  # Módulos na partição vendor não são trocados por este zip.
-  mount -o ro /vendor 2>/dev/null
+  # Módulos na partição vendor não são trocados por este zip. Só montamos
+  # /vendor se ainda não estiver montada, e desmontamos ao sair.
+  vmounted=0
+  if ! grep -q ' /vendor ' /proc/mounts 2>/dev/null; then
+    mount -o ro /vendor 2>/dev/null && vmounted=1
+  fi
   if [ -d /vendor/lib/modules ]; then
     n=$(ls /vendor/lib/modules/*.ko 2>/dev/null | wc -l)
     [ "$n" -gt 0 ] && ui_print "Aviso: $n módulo(s) em /vendor/lib/modules ficam stock e podem não carregar."
   fi
+  [ "$vmounted" = 1 ] && umount /vendor 2>/dev/null
 }
