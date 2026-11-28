@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Testes do kit kernel-ksu (defconfig p3s, conferência do .config e troca de
 módulos do vendor_boot), sem compilar o kernel."""
+import json
 import os
 import shutil
 import subprocess
@@ -10,6 +11,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import check_config  # noqa: E402
+import check_modules  # noqa: E402
 import mk_p3s_defconfig  # noqa: E402
 
 DELTA = open(os.path.join(HERE, 'p3s_defconfig_delta.txt')).read()
@@ -72,6 +74,15 @@ def test_dropped_report():
     defconfig = 'CONFIG_A=y\nCONFIG_B=m\n# CONFIG_C is not set\nCONFIG_UH=y\nCONFIG_KDP_CRED=y\n'
     config = 'CONFIG_A=y\n# CONFIG_UH is not set\n'
     assert check_config.dropped(config, defconfig, FRAG) == ['CONFIG_B=m -> None']
+
+
+def test_check_modules():
+    inv = {'modules': {'lib/modules/a.ko': {}, 'lib/modules/b.ko': {}}}
+    _, missing, extra, vmiss = check_modules.check({'a.ko', 'z.ko', 'input_booster_lkm.ko'}, inv)
+    assert missing == ['b.ko'] and extra == ['z.ko'] and vmiss == ['sec_debug_sched_info.ko']
+    real = json.load(open(os.path.join(HERE, '..', '..', 'docs', 'references',
+                                       'capture-a0-modules-hzc2.json')))
+    assert len(real['modules']) == 274
 
 
 def write(path, text):

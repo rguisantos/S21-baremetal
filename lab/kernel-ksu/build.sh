@@ -104,6 +104,7 @@ find "$MODROOT" -name '*.ko' -exec cp {} "$AK/p3s/modules/" \;
 depmod -b out/mods "$KREL"
 sed -E 's#[^ :]*/##g' "$MODROOT/modules.dep" > "$AK/p3s/modules/modules.dep.names"
 cp "$MODROOT/modules.alias" "$MODROOT/modules.softdep" "$AK/p3s/modules/"
+python3 "$HERE/check_modules.py" "$AK/p3s/modules" "$HERE/../../docs/references/capture-a0-modules-hzc2.json"
 
 KSU_VER=$(git -C "$KSU_DIR" describe --tags --always)
 NAME=ksun-p3s-${KREL}-${KSU_VER}
@@ -112,3 +113,5 @@ cp out/.config "$DIST/$NAME.config"
 cp out/System.map "$DIST/$NAME.System.map"
 (cd "$DIST" && sha256sum "$NAME.zip" "$NAME.config" "$NAME.System.map" > SHA256SUMS && cat SHA256SUMS)
 echo "módulos: $(ls "$AK/p3s/modules"/*.ko | wc -l)"
+du -sh "$AK/p3s/Image" "$AK/p3s/modules"
+unzip -l "$DIST/$NAME.zip" | grep -v '\.ko$' 

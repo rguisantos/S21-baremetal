@@ -40,7 +40,9 @@ módulos stock do ramdisk do vendor_boot deixariam de carregar. O zip leva os
 módulos do mesmo build e troca, no vendor_boot, exatamente os da `modules.load`
 stock e suas dependências, mantendo a ordem da Samsung e o formato do
 `modules.dep` ([`vbmods.sh`](../lab/kernel-ksu/anykernel/p3s/vbmods.sh)). Se faltar
-algum módulo no build, nada é gravado. Os dois módulos da partição vendor
+algum módulo no build, nada é gravado; o CI já confere os 274 nomes contra o
+[inventário stock HZC2](references/capture-a0-modules-hzc2.json)
+([`check_modules.py`](../lab/kernel-ksu/check_modules.py)). Os dois módulos da partição vendor
 (`input_booster_lkm.ko`, `sec_debug_sched_info.ko`,
 [A0](a0-vendor-modules-hzc2.md)) ficam stock e podem não carregar; nenhum dos
 dois é necessário para o boot.
@@ -72,6 +74,9 @@ dd if=boot.img of=/dev/block/by-name/boot
 
 ## Estado
 
-Build e testes do kit no CI. **Nada foi executado no aparelho**: o boot do
+Build completo no CI (run 46189703004): `5.4.242-ksun-p3s`, KernelSU Next
+33294 (`v3.4.0-legacy`), 276 módulos, HMAC FIPS gerado pelo próprio Makefile
+Samsung. Só duas opções do defconfig caem no Kconfig (`NGKPAD`,
+`SEC_AUTO_INPUT`), as mesmas sem efeito no stock. **Nada foi executado no aparelho**: o boot do
 kernel, a carga dos 274 módulos e o KernelSU funcionando dependem do primeiro
 teste no telefone. SUSFS é a próxima etapa (patch na árvore e no KernelSU).
