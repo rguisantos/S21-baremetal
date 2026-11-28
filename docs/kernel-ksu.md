@@ -74,8 +74,8 @@ dd if=boot.img of=/dev/block/by-name/boot
 
 ## Estado
 
-Build completo no CI (run 46189703004): `5.4.242-ksun-p3s`, KernelSU Next
-33294 (`v3.4.0-legacy`), 276 módulos, HMAC FIPS gerado pelo próprio Makefile
+Build completo no CI (runs 46191859220 e 46193739377): `5.4.242-ksun-p3s`, KernelSU Next
+33294 (`v3.4.0-legacy`), 276 módulos (os 274 do vendor_boot stock mais os 2 da partição vendor), Image de 29.534.720 bytes, HMAC FIPS gerado pelo próprio Makefile
 Samsung. Só duas opções do defconfig caem no Kconfig (`NGKPAD`,
 `SEC_AUTO_INPUT`), as mesmas sem efeito no stock. **Nada foi executado no aparelho**: o boot do
 kernel, a carga dos 274 módulos e o KernelSU funcionando dependem do primeiro
