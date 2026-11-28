@@ -4529,3 +4529,19 @@ Achado da revisão própria: na Fox a `/cache` pode não estar montada; o
 reinício falharia. `s21xnu-switch.sh` agora recusa o diretório padrão sem
 `/cache` em `/proc/mounts` (teste novo, 20 testes com dash e bash) e o guia
 manda `mount /cache` antes de cada uso.
+
+## 2026-11-28 — kernel stock + KernelSU Next em AnyKernel3
+
+Pedido do usuário: kernel AnyKernel3 para o S21 Ultra, compilado no
+GitHub Actions, com a fonte oficial Samsung 5.4.242 e o KernelSU Next (SUSFS
+depois). Novo [guia](docs/kernel-ksu.md), kit em `lab/kernel-ksu/` e workflow
+`kernel-ksu.yml`. Fonte: OSRC G996BXXUEHYD5 (`xfwdrev@9a7841b`); o delta
+HZA6 do pacote do usuário não tem cópia pública e entra como insumo opcional
+(`delta_url` + `delta_sha256`). Defconfig p3s derivado do t2s pelo delta de
+26 linhas tirado do par GXJE; aplicado ao t2s do HYD5 reproduz o p3s GXJE
+mais as 6 diferenças HYD5/GXJE já presentes no t2s. Toolchains AOSP dos pins
+do A0, mesmos argumentos de make e patch TUI para `O=`. KernelSU Next
+`v3.4.0-legacy`, gancho por tabela de syscalls; saem UH/RKP/KDP/DEFEX. O
+zip troca os módulos do vendor_boot pelos do build (lista e ordem stock),
+faz backup de boot/vendor_boot e recusa boot com Magisk. Testes do kit
+(4, dash e bash) no baseline. Nada executado no aparelho.

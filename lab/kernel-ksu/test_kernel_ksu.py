@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Testes do kit kernel-ksu (defconfig p3s, conferência do .config e troca de
+módulos do vendor_boot), sem compilar o kernel."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import check_config  # noqa: E402
+import mk_p3s_defconfig  # noqa: E402
+
+DELTA = open(os.path.join(HERE, 'p3s_defconfig_delta.txt')).read()
+FRAG = open(os.path.join(HERE, 'ksu.config')).read()
+SHELLS = [s for s in ('dash', 'bash', 'busybox') if shutil.which(s)]
+
+
+def removes():
+    return [l[1:] for l in DELTA.splitlines() if l.startswith('-CONFIG_')]
+
+
+def adds():
+    return [l[1:] for l in DELTA.splitlines() if l.startswith('+CONFIG_')]
+
+
+def test_defconfig_derivation():
+    t2s = '\n'.join(['CONFIG_FOO=y', '# CONFIG_BCM4389 is not set'] + removes()) + '\n'
+    out = mk_p3s_defconfig.derive(t2s, DELTA)
+    lines = out.splitlines()
+    assert 'CONFIG_FOO=y' in lines
+    for r in removes():
+        assert r not in lines, r
+    for a in adds():
+        assert lines.count(a) == 1, a
+    assert '# CONFIG_BCM4389 is not set' not in lines
+    try:
+        mk_p3s_defconfig.derive('CONFIG_FOO=y\n', DELTA)
+    except SystemExit as e:
+        assert 'inesperado' in str(e)
+    else:
+        raise AssertionError('t2s incompleto deveria falhar')
+
+
+def good_config():
+    lines = adds() + [
+        'CONFIG_KSU=y', 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y',
+        '# CONFIG_KSU_KPROBES_HOOK is not set', '# CONFIG_UH is not set',
+        'CONFIG_LOCALVERSION="-ksun-p3s"', 'CONFIG_KPROBES=y',
+    ]
+    return '\n'.join(lines) + '\n'
+
+
+def test_check_config():
+    assert check_config.check(good_config(), DELTA, FRAG) == []
+    bad = good_config().replace('CONFIG_KSU_SYSCALL_TABLE_HOOK=y', '') + 'CONFIG_KDP_CRED=y\nCONFIG_BCM4375=m\n'
+    errs = check_config.check(bad, DELTA, FRAG)
+    joined = '\n'.join(errs)
+    assert 'CONFIG_KSU_SYSCALL_TABLE_HOOK' in joined
+    assert 'CONFIG_KDP_CRED' in joined
+    assert 'CONFIG_BCM4375' in joined
+
+
+def write(path, text):
+    with open(path, 'w') as f:
+        f.write(text)
+
+
+def make_tree(tmp, prefix, with_c=True):
+    md = os.path.join(tmp, 'rd', 'lib', 'modules')
+    nd = os.path.join(tmp, 'new')
+    os.makedirs(md)
+    os.makedirs(nd)
+    for n in ('a.ko', 'b.ko', 'c.ko', 'x.ko'):
+        write(os.path.join(md, n), 'old ' + n)
+    write(os.path.join(md, 'modules.load'), 'a.ko\nb.ko\n')
+    write(os.path.join(md, 'modules.dep'),
+          f'{prefix}a.ko:\n{prefix}b.ko: {prefix}a.ko\n{prefix}c.ko:\n{prefix}x.ko:\n')
+    write(os.path.join(md, 'modules.alias'), 'alias old a\n')
+    for n in ('a.ko', 'b.ko', 'c.ko', 'z.ko') if with_c else ('a.ko', 'b.ko', 'z.ko'):
+        write(os.path.join(nd, n), 'new ' + n)
+    write(os.path.join(nd, 'modules.dep.names'), 'a.ko:\nb.ko: c.ko a.ko\nc.ko:\nz.ko:\n')
+    write(os.path.join(nd, 'modules.alias'), 'alias new a\n')
+    write(os.path.join(nd, 'modules.softdep'), '# softdep\n')
+    return md, nd
+
+
+def run_vbmods(shell, md, nd):
+    script = os.path.join(HERE, 'anykernel', 'p3s', 'vbmods.sh')
+    cmd = [shell, '-c', f'. "{script}"; replace_vendor_boot_modules "$1" "$2"; echo rc=$? n=$VBM_COUNT',
+           'sh', md, nd]
+    if shell == 'busybox':
+        cmd.insert(1, 'sh')
+    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+
+
+def read(path):
+    with open(path) as f:
+        return f.read()
+
+
+def test_vbmods():
+    assert SHELLS, 'nenhum shell POSIX disponível'
+    for shell in SHELLS:
+        for prefix in ('/lib/modules/', ''):
+            with tempfile.TemporaryDirectory() as tmp:
+                md, nd = make_tree(tmp, prefix)
+                out = run_vbmods(shell, md, nd)
+                assert 'rc=0 n=3' in out, (shell, out)
+                for n in ('a.ko', 'b.ko', 'c.ko'):
+                    assert read(os.path.join(md, n)) == 'new ' + n
+                assert read(os.path.join(md, 'x.ko')) == 'old x.ko'
+                assert not os.path.exists(os.path.join(md, 'z.ko'))
+                assert read(os.path.join(md, 'modules.load')) == 'a.ko\nb.ko\n'
+                assert read(os.path.join(md, 'modules.dep')) == (
+                    f'{prefix}a.ko:\n{prefix}b.ko: {prefix}c.ko {prefix}a.ko\n{prefix}c.ko:\n')
+                assert read(os.path.join(md, 'modules.alias')) == 'alias new a\n'
+                assert sorted(os.listdir(md)) == sorted(
+                    ['a.ko', 'b.ko', 'c.ko', 'x.ko', 'modules.load', 'modules.dep',
+                     'modules.alias', 'modules.softdep'])
+        # dependência ausente no build: nada muda
+        with tempfile.TemporaryDirectory() as tmp:
+            md, nd = make_tree(tmp, '/lib/modules/', with_c=False)
+            before = {n: read(os.path.join(md, n)) for n in os.listdir(md)}
+            out = run_vbmods(shell, md, nd)
+            assert 'rc=1' in out and 'c.ko' in out, (shell, out)
+            assert {n: read(os.path.join(md, n)) for n in os.listdir(md)} == before
+
+
+def test_shell_syntax():
+    for shell in SHELLS:
+        for rel in ('anykernel/anykernel.sh', 'anykernel/p3s/vbmods.sh', 'anykernel/p3s/preflight.sh'):
+            cmd = [shell, '-n', os.path.join(HERE, rel)]
+            if shell == 'busybox':
+                cmd.insert(1, 'sh')
+            subprocess.run(cmd, check=True)
+    subprocess.run(['bash', '-n', os.path.join(HERE, 'build.sh')], check=True)
+
+
+if __name__ == '__main__':
+    tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
+    for t in tests:
+        t()
+        print('ok', t.__name__)
+    print(f'{len(tests)} testes ok (shells: {" ".join(SHELLS)})')
