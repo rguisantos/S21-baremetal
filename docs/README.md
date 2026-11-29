@@ -108,6 +108,7 @@ A entrada do projeto é o [README principal](../README.md). Este índice separa 
 - [s21xnu no p3s](xnu-s21xnu-p3s.md): contrato de hardware S21 Ultra × S21+ (21 iguais, 5 diferentes), perfil de painel para shim/ADT e opções de carga.
 - [Wi-Fi BCM4389 no HZC2](s21xnu-wifi-bcm4389-hzc2.md): arquivos do vendor, patches XNU 0149/0150 e simulação da carga do firmware.
 - [Passo a passo no aparelho](guia-aparelho-p3s.md): desbloqueio, vbmeta, Fox R13, backup, sonda, volta e primeiro boot do XNU, com Heimdall no Linux Mint.
+- [Raiz do iOS sem apagar o Android](s21xnu-raiz-ios-p3s.md): encolher o f2fs da userdata online e gravar a raiz HFS+ no fim da partição, sem mexer na GPT.
 - [Sonda cega](s21xnu-sonda-cega-p3s.md): marcas no PMU (INFORM2/INFORM3) lidas no log do S-Boot, depois de a sonda com tela não mostrar nada no aparelho (27/11).
 - [S Pen no p3s](s21xnu-spen-p3s.md): Wacom W9020 por revisão de placa, decodificador conferido contra o driver Samsung.
 - [XNU no QEMU](xnu-qemu-lab.md): kernel/loader prebuilt, init próprio, execução positiva e controle negativo; [objetivo Android/XNU](dual-boot-strategy.md).

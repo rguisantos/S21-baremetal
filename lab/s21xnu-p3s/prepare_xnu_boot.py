@@ -2,7 +2,7 @@
 """Kit do segundo boot no SM-G998B HZC2: o XNU do fork pelo S-Boot (depois da foto da sonda).
 
   prepare_xnu_boot.py --stock-dir DIR --s21xnu CLONE --kernel kernel.development.sweet --out NOVO_DIR
-                      [--filefrag ff.txt] [--sweetwifi N] [--cpus N] [--lab-key PEM]
+                      [--filefrag ff.txt | --ios-root ios-root.json] [--sweetwifi N] [--cpus N] [--lab-key PEM]
 
 DIR: boot.img e vendor_boot.img do AP HZC2 (conferidos pelos pins, como na
 sonda). CLONE: s21xnu no commit fixado e limpo; a série do fork
@@ -23,10 +23,16 @@ Linha de comando do kernel: verbosa, framebuffer escalado (sweetfb_scale=1),
 toque no painel 1440x3200. Com --filefrag (saída de `filefrag -v` do
 iosroot.img em /data), raiz pelo mapa UFS com sobreposição em RAM
 (ufsov=1: nada é gravado no UFS). Sem ele, o kernel sobe até procurar a
-raiz. Nada é gravado no aparelho.
+raiz. Com --ios-root (o /cache/s21xnu/ios-root.json que o
+storage/ios_root_write.py grava depois de pôr a raiz em claro no fim da
+userdata), o mapa UFS tem um trecho só: (0, bloco inicial, blocos). Nada é
+gravado no aparelho, e a linha de comando nunca leva `ufsrw`: o log
+persistente do fork (0047) grava em first_block + nblocks sem passar pelo
+mapa, o que, com a raiz no fim da userdata, cairia no meio do f2fs.
 """
 import argparse
 import json
+import struct
 import os
 import pathlib
 import shutil
@@ -55,6 +61,22 @@ KERNELS = HERE.parent.parent / "docs" / "references" / "s21xnu-fork-kernels.json
 UFS_MAP_MAX = 8192                      # "SWEET UFS: extent cap 8192"
 BASE_ARGS = "-v debug=0xc serial=3 keepsyms=1 sweetfb_scale=1 touch_panel_w=1440 touch_panel_h=3200"
 ROOT_ARGS = "rd=ufsroot0 ufsroot=userdata ufsov=1 ufsovmb=1024 rootrw=1"
+SU_OV_MAXBLOCKS = 1 << 24               # 0084: a sobreposição em RAM cobre até 64 GiB
+IOS_ROOT_RESERVE = 16                   # storage/ios_root_write.py: fim da partição (length=-20480)
+
+
+def ufsmap_from_ios_root(rec):
+    """Mapa UFS de um trecho só a partir do ios-root.json do aparelho."""
+    for k in ("tail_start_block", "blocks", "partition_blocks", "sha256", "gpt_name"):
+        kit.need(k in rec, "ios-root.json sem %s" % k)
+    start, blocks, part = rec["tail_start_block"], rec["blocks"], rec["partition_blocks"]
+    kit.need(rec["gpt_name"] == "userdata", "a raiz precisa estar na userdata (ufsroot=userdata)")
+    kit.need(isinstance(start, int) and isinstance(blocks, int) and start > 0 and blocks > 0, "trecho inválido")
+    kit.need(start + blocks <= part - IOS_ROOT_RESERVE, "o trecho passa do fim da partição menos a reserva")
+    kit.need(start + blocks < 1 << 32, "bloco além de 32 bits")
+    kit.need(blocks <= SU_OV_MAXBLOCKS, "raiz maior que a sobreposição em RAM aceita")
+    kit.need(len(rec["sha256"]) == 64, "sha256 inválido no ios-root.json")
+    return struct.pack("<III", 0, start, blocks)
 
 
 def identify_kernel(data, table=KERNELS):
@@ -82,6 +104,8 @@ def cmdline(cpus, sweetwifi, with_root):
         args += " " + ROOT_ARGS
     if sweetwifi:
         args += " sweetwifi=%d" % sweetwifi
+    kit.need("ufsrw" not in args, "ufsrw na linha de comando (gravaria no UFS)")
+    kit.need(not with_root or "ufsov=1" in args, "raiz sem a sobreposição em RAM (ufsov=1)")
     return args
 
 
@@ -124,7 +148,16 @@ def roteiro(rep):
         "   payload SWEETXNU achado em vez do motivo de recusa.",
         "2. Log verboso do XNU em tela cheia (1440x3118 com borda de 41 linhas).",
     ]
-    if root:
+    if root and rep.get("ios_root"):
+        r = rep["ios_root"]
+        lines += [
+            "3. Raiz no fim da userdata: bloco %d, %d blocos (sha256 `%s`)," % (r["start"], r["blocks"], r["sha256"]),
+            "   mapa UFS de um trecho só, com sobreposição em RAM: nada é gravado no",
+            "   UFS; tudo some no reboot. Linhas esperadas: `SWEET UFS: ufsmap 1",
+            "   extents, %d blocks` e `\"userdata\" on LUN 0: first block 0x…`." % r["blocks"],
+            "   Antes do boot, no Android: `ios_root_write.py --conferir`.",
+        ]
+    elif root:
         lines += [
             "3. Raiz pelo mapa UFS (%d extents) com sobreposição em RAM: nada é" % rep["ufs_extents"],
             "   gravado no UFS; tudo some no reboot.",
@@ -171,7 +204,7 @@ def prepare(stock_boot, stock_vendor, shim, payload, kernel, lab_key_pem, out, e
     return report
 
 
-def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp):
+def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=None):
     """Shim, ADT e payload a partir do clone fixado + série do fork (usa o toolchain de verify_p3s_profile)."""
     vp.pinned_clone(s21xnu)
     tree = tmp / "s21xnu"
@@ -186,7 +219,16 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp):
     kernel = pathlib.Path(kernel_path).read_bytes()
     check_kernel(kernel)
     env = dict(os.environ)
-    extra = {"root": bool(filefrag), "ufs_extents": 0, "kernel_build": identify_kernel(kernel)}
+    kit.need(not (filefrag and ios_root), "use --filefrag ou --ios-root, não os dois")
+    with_root = bool(filefrag or ios_root)
+    extra = {"root": with_root, "ufs_extents": 0, "kernel_build": identify_kernel(kernel)}
+    if ios_root:
+        ufsmap = tmp / "ufsmap.bin"
+        ufsmap.write_bytes(ufsmap_from_ios_root(ios_root))
+        extra["ufs_extents"] = 1
+        extra["ios_root"] = {"start": ios_root["tail_start_block"], "blocks": ios_root["blocks"],
+                             "sha256": ios_root["sha256"]}
+        env["UFSMAP"] = str(ufsmap)
     if filefrag:
         ufsmap = tmp / "ufsmap.bin"
         subprocess.run([sys.executable, "tools/mkufsmap.py", str(pathlib.Path(filefrag).resolve()), str(ufsmap)],
@@ -195,7 +237,7 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp):
         kit.need(0 < n <= UFS_MAP_MAX, "mapa UFS com %d extents (o kernel aceita até %d)" % (n, UFS_MAP_MAX))
         extra["ufs_extents"] = n
         env["UFSMAP"] = str(ufsmap)
-    args = cmdline(cpus, sweetwifi, bool(filefrag))
+    args = cmdline(cpus, sweetwifi, with_root)
     adt, payload = tmp / "adt.bin", tmp / "payload.bin"
     subprocess.run([sys.executable, "tools/mkadt.py", str(adt), "--board=p3s", "--highmem"], cwd=tree, env=env,
                    check=True, stderr=subprocess.DEVNULL)
@@ -212,19 +254,25 @@ def main(argv=None):
     ap.add_argument("--kernel", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--filefrag")
+    ap.add_argument("--ios-root", help="ios-root.json do aparelho (/cache/s21xnu), raiz no fim da userdata")
     ap.add_argument("--sweetwifi", type=int, default=0)
     ap.add_argument("--cpus", type=int, default=1)
     ap.add_argument("--lab-key", help="PEM RSA4096 (o mesmo da sonda); sem ele, gera um em OUT/lab-key.pem")
+    ap.add_argument("--vendor-boot", help="vendor_boot.img cru do aparelho, quando não é o stock "
+                    "(variante fixada em docs/references/vendor-boot-variants-p3s.json)")
     a = ap.parse_args(argv)
     out = pathlib.Path(a.out).resolve()
     try:
         pins = json.loads(kit.PINS.read_text())
         stock_dir = pathlib.Path(a.stock_dir)
         boot = kit.load_stock(stock_dir, "boot.img", pins)
-        vendor = kit.load_stock(stock_dir, "vendor_boot.img", pins)
+        vendor, variant = kit.load_vendor(stock_dir, pins, a.vendor_boot)
         with tempfile.TemporaryDirectory() as t:
             tmp = pathlib.Path(t)
-            shim, payload, kernel, extra = build_inputs(a.s21xnu, a.kernel, a.filefrag, a.cpus, a.sweetwifi, tmp)
+            ios_root = json.loads(pathlib.Path(a.ios_root).read_text()) if a.ios_root else None
+            shim, payload, kernel, extra = build_inputs(a.s21xnu, a.kernel, a.filefrag, a.cpus, a.sweetwifi, tmp,
+                                                        ios_root)
+            extra["vendor_boot_variant"] = variant
             key = pathlib.Path(a.lab_key) if a.lab_key else tmp / "lab-key.pem"
             if not a.lab_key:
                 subprocess.run(["openssl", "genrsa", "-out", str(key), "4096"], check=True,

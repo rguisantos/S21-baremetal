@@ -4636,3 +4636,111 @@ escolhe um destino de backup gravável: `/sdcard` e, se a FBE o bloquear na
 recovery, `/cache` (com aviso). Testes do kit: 10 (inclui o seletor de backup
 e a conferência de que todo hook chamado tem extern). Patch aplica com git
 apply e patch -p1. Build/compilação validados no CI; nada rodado no aparelho.
+
+## 2026-11-29 — kits aceitam o vendor_boot do kernel KernelSU
+
+Com o kernel-ksu gravado, o aparelho ficou com boot `ce204658…` e
+vendor_boot `4bf908cd…` (módulos trocados pelo zip; ramdisk vendor de
+11.872.232 bytes, contra 12.017.257 no stock). O backup em
+`/sdcard/ksun-p3s-backup` tem só cópias do s21xnu-switch de 27/11, sem o
+vendor_boot stock; ele continua no firmware e no `~/backup-stock` do PC.
+`prepare_first_boot.py` e `prepare_xnu_boot.py` ganharam `--vendor-boot`, que
+aceita só variantes fixadas em `docs/references/vendor-boot-variants-p3s.json`.
+Testes: variante aceita, outra recusada, fim do INITRD com o ramdisk novo.
+Kit da sonda montado na sessão com o boot stock e o vendor_boot enviados pelo
+usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
+`/cache/s21xnu` (boot com Magisk como "stock") foi movido para
+`/sdcard/Download/s21xnu-magisk-old`.
+- **`s21-troca.sh`**, menu por cima do `s21xnu-switch.sh` com tudo em
+  `/cache/s21xnu`: prepara (guarda a BOOT do Android, o teste e uma cópia do
+  vendor_boot), estado, teste, android e emergencia (boot do Android +
+  vendor_boot guardado, conferidos por hash). Na recovery reinicia por
+  `sysrq`. 16 testes (dash e bash), no CI.
+- **Sonda com tela no aparelho (29/11):** primeiro boot visível do shim.
+  As cinco linhas do handoff batem com o kit (`INITRD end=84BD2808` com o
+  vendor_boot do KernelSU, IMAGE em 0x80270000, EL1 com FDT em x0, FB de
+  1440 px). Diagnóstico: MMU com cache, grânulo de 16 KiB, 12 GiB mapeados,
+  PSCI 1.1, GICv3 com timer virtual (30 IRQs) e SGI (10).
+  Depois do `RESET`, voltou sozinho à Fox, e o `s21-troca.sh android`
+  religou o Android. [Transcrição](docs/references/aparelho-p3s-20261129-sonda-tela.json).
+- **Kit do XNU para o vendor_boot do KernelSU (29/11):** kernel
+  `e0c75c10…` (fork `2300193`, run 46028220411, até o 0151), baixado pelo
+  usuário no celular e enviado pelo chat; o `.link/…sweet.a` do zip veio
+  corrompido e não é usado. boot.img `c29dda68…`, payload em `0x84BD27E8`
+  (sem padding), sem raiz (`--filefrag` ausente), 1 CPU. Montado na sessão,
+  não está no repositório.
+- **XNU bootou no S21 Ultra (29/11).** Com o kit `c29dda68…` (kernel
+  `e0c75c10…`, até o 0151, sem raiz, 1 CPU), o XNU do fork subiu pelo
+  S-Boot até `Waiting on … IOMedia … Apple_HFS`, o fim esperado sem raiz:
+  plataforma SWEET, AKS, AMFI, WDT, botões e toque, `AppleCLCD 1440x3200
+  stride 5760 at 0xfa000000`, CPU 0 com SGI1, BSD e lo0/gif0/stf0.
+  [Transcrição](docs/references/aparelho-p3s-20261129-xnu-sem-raiz.json).
+  Próximo: a raiz. O `/data` do Android tem criptografia de metadados, então
+  um `iosroot.img` nele não é legível bloco a bloco pelo `ufsroot`; é preciso
+  outra partição ou outro arranjo.
+- **Raiz do iOS sem apagar o Android (estudo, 29/11).** No aparelho: RAM
+  visível 10,3 GB com ~4 GB livres (raiz na RAM por kexec ficaria em 2–3 GB,
+  pouco para o dyld shared cache de ~2,7 GB); `/data` com 207 GB livres de
+  225 GB; `super` de 11,7 GB ocupada pelo Android. Caminho em estudo:
+  encolher a userdata online e criar uma partição sem criptografia para o
+  iOS. O fonte do kernel em uso (Samsung HYD5 `9a7841b`) tem
+  `F2FS_IOC_RESIZE_FS` (`fs/f2fs/gc.c`, `f2fs_resize_fs`: só encolhe, move
+  os dados do fim, grava checkpoint). `lab/s21xnu-p3s/storage/f2fs_resize_probe.py`
+  só lê e chama o ioctl com o tamanho atual, que pelo código retorna 0 sem
+  mudar nada; 3 testes.
+- **Resultado da sonda de resize no aparelho:** `/data` = dm-46 sobre a
+  `sda34` (última partição; sobram 4 MiB no fim do disco de 238 GiB); f2fs
+  1.14 de 58.933.243 blocos (224,81 GiB), seção de 512 blocos, 206 GiB
+  livres, checkpoint ativo. O ioctl com o tamanho atual deu EINVAL, como o
+  código prevê (o tamanho atual não é múltiplo da seção): o ioctl existe e
+  passou por permissão e somente leitura. O fstab da userdata não tem
+  `resize` (tem `check`, `checkpoint=fs`, `length=-20480`). Plano em
+  estudo: encolher só o f2fs (~32 GiB) e gravar a raiz do iOS em claro no
+  fim da `sda34`, por baixo do dm, sem mexer na GPT; o XNU leria com
+  `ufsroot=userdata` e um mapa de um trecho. Nada foi gravado.
+- **Passo 1 do plano da raiz (script, nada rodou):** o usuário escolheu
+  32 GiB. `f2fs_shrink_userdata.py` simula por padrão; com `--confirmar
+  ENCOLHER-32` leva o f2fs de 58.933.243 a 50.544.128 blocos e grava o
+  trecho livre em `/cache/s21xnu/ios-tail.json`. Recusa sem userdata/dm,
+  com checkpoint desativado, bateria < 50 % sem carregador, livre < 1,5 vez
+  o corte ou resize anterior. 6 testes com os números do aparelho; no CI.
+  [Plano](docs/s21xnu-raiz-ios-p3s.md).
+- **Userdata encolhida no aparelho (29/11):** `--confirmar ENCOLHER-32`
+  rodou em 4 s (bateria 12 %, carregando); `statvfs` 192,8 GiB, 174,2 GiB
+  livres. Superbloco em 50.544.635 blocos: o kernel tira seções inteiras do
+  tamanho antigo não alinhado. A conferência do script esperava 50.544.128 e
+  recusou depois do resize já feito (falso alarme, sem efeito no aparelho);
+  corrigida, com `--registrar` para gravar o trecho: bloco 50.544.640,
+  8.388.608 blocos (32 GiB). Testes com a aritmética do kernel.
+- **Gravador da raiz e kit com mapa de um trecho (29/11):** usuário reiniciou
+  depois do encolhimento; apps e dados intactos. `storage/ios_root_write.py`
+  (simula por padrão; `--confirmar GRAVAR-IOS`; `--conferir`) grava a raiz
+  HFS+ (crua ou .gz) na `sda34` crua a partir do bloco do `ios-tail.json`,
+  com o superbloco do f2fs relido na hora, reserva de 16 blocos no fim
+  (`length=-20480`), sha256 do PC antes e releitura depois; 7 testes com um
+  arquivo no lugar do dispositivo, no CI. `prepare_xnu_boot.py --ios-root`
+  gera o mapa `(0, início, blocos)` e recusa `ufsrw` (o log 0047 gravaria
+  fora do mapa, no f2fs); teste de ponta a ponta confere o mapa no payload.
+  Falta: IPSW e `mkiosroot.sh` no PC, gravar e testar.
+- **Gravador no aparelho (29/11):** `raiz-teste.img` (1 MiB, só marcas)
+  gravada na `sda34` a partir do byte 207.030.845.440 e conferida; depois de
+  reiniciar o Android (apps e dados normais), `--conferir` deu o mesmo hash.
+  O trecho sobrevive ao boot do Android. Evidência em
+  `docs/references/aparelho-p3s-20261129-raiz-teste.json`.
+- **Estudo do OneiOS (29/11):** `docs/estudo-oneios-p3s.md`. XNU como processo
+  no kernel do Android (sem gravar boot, sem tocar nos dados; imagem em
+  arquivos no /data, montável no celular). Risco principal: o kernel.kc é
+  arm64e e o Exynos 2100 não tem PAC (emulação por SIGILL nunca rodou num
+  celular). GPU Mali só 2D. iOS 16.5 do iPhone X (arm64) já chegou à tela de
+  bloqueio no A56 (Exynos 1580). Próximo: checagens só de leitura e
+  `xnuhost --selftest` no aparelho.
+- **XNU leu o trecho do iOS no aparelho (29/11):** kit `d113a093…` com o mapa
+  de um trecho; `"userdata" on LUN 0: first block 0x360000, 1 MiB`, `ufsmap 1
+  extents, 256 blocks`, HFS viu `HX` versão 0 (a imagem de teste) e o boot
+  parou em `cannot mount root`. Volta ao Android normal. Caminho nativo
+  provado até a leitura da raiz; falta a imagem do iOS (PC).
+- **Raiz pelo CI (29/11):** workflow manual `ios-root.yml` + `ci_ios_root.sh`
+  + `ipsw_members.py` (2 testes no CI): IPSW 20H392 fixado, apfs-fuse
+  compilado, `mkiosroot.sh` e ajustes do projeto original, saída cifrada com
+  o secret `IOS_ROOT_SENHA` (repo público; artefato de 3 dias). Ainda não
+  rodou: precisa do merge na main e do secret.

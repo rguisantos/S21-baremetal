@@ -1,0 +1,66 @@
+name: Raiz do iOS (p3s)
+
+# Monta a raiz HFS+ do iOS 16.7.16 (iPhone X) para o fim da userdata do
+# S21 Ultra: lab/s21xnu-p3s/storage/ci_ios_root.sh. Só por disparo manual.
+# O artefato sai CIFRADO com o secret IOS_ROOT_SENHA (a imagem tem software da
+# Apple e o repositório é público) e expira em 3 dias. Ver
+# docs/s21xnu-raiz-ios-p3s.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tamanho:
+        description: "Tamanho da imagem HFS+ (cabe até ~31G no trecho)"
+        required: false
+        default: "16G"
+
+permissions:
+  contents: read
+
+jobs:
+  raiz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      IOS_ROOT_SENHA: ${{ secrets.IOS_ROOT_SENHA }}
+      S21XNU_COMMIT: a128f07b04987e60f5e13e2ce67b19ae009672cd
+      APFS_FUSE_COMMIT: 66b86bd525e8cb90f9012543be89b1f092b75cf3
+    steps:
+      - name: Senha do artefato
+        run: |
+          if [ "${#IOS_ROOT_SENHA}" -lt 12 ]; then
+            echo "::error::Crie o secret IOS_ROOT_SENHA (12+ caracteres) em Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - name: Ferramentas (hfsprogs, módulo hfsplus, apfs-fuse fixado)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q hfsprogs rsync cmake g++ pkg-config libfuse3-dev fuse3 zlib1g-dev libbz2-dev libattr1-dev
+          sudo modprobe hfsplus || { sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" && sudo modprobe hfsplus; }
+          git init -q /tmp/apfs-fuse
+          git -C /tmp/apfs-fuse fetch -q --depth 1 https://github.com/sgan81/apfs-fuse "$APFS_FUSE_COMMIT"
+          git -C /tmp/apfs-fuse checkout -q FETCH_HEAD
+          git -C /tmp/apfs-fuse submodule update -q --init --depth 1
+          cmake -S /tmp/apfs-fuse -B /tmp/apfs-fuse/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/apfs-fuse/build -j"$(nproc)"
+          sudo install -m 755 /tmp/apfs-fuse/build/apfs-fuse /usr/local/bin/apfs-fuse
+          command -v apfs-fuse mkfs.hfsplus fsck.hfsplus rsync
+      - name: s21xnu fixado
+        run: |
+          git init -q /tmp/s21xnu
+          git -C /tmp/s21xnu fetch -q --depth 1 https://github.com/jimmycarles9991-glitch/s21xnu "$S21XNU_COMMIT"
+          git -C /tmp/s21xnu checkout -q FETCH_HEAD
+      - name: Montar a raiz
+        run: |
+          sudo mkdir -p /mnt/iosroot && sudo chown "$(id -u):$(id -g)" /mnt/iosroot
+          bash lab/s21xnu-p3s/storage/ci_ios_root.sh /tmp/s21xnu /mnt/iosroot/work /mnt/iosroot/out "${{ inputs.tamanho }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iosroot-20H392-cifrada
+          path: |
+            /mnt/iosroot/out/iosroot.img.gz.enc
+            /mnt/iosroot/out/iosroot.json
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error

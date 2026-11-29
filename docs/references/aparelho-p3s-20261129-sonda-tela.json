@@ -1,0 +1,60 @@
+{
+  "schema": "s21xnu-device-session/1",
+  "date": "2026-11-29",
+  "device": "SM-G998B HZC2, boot KernelSU ce204658…, vendor_boot 4bf908cd… (ksun-p3s-v3.4.0-legacy)",
+  "source": "três fotos da tela tiradas pelo usuário; transcrição manual, as fotos não estão no repositório",
+  "kit": {
+    "boot_sha256": "8c8738b3a393ec5b08c516c6788fee177f1c5af0a8ee3decf6716c33fd69a8e4",
+    "patches": [
+      "0001",
+      "0002",
+      "0004"
+    ],
+    "vendor_boot_variant": "ksun-p3s-v3.4.0-legacy",
+    "switch": "s21-troca.sh prepara/teste (stock-boot ce204658…, cópia do vendor_boot 4bf908cd…)"
+  },
+  "screen_stage1": {
+    "INITRD(fdt)": "lo=84080000 hi=84BD2808",
+    "LOADER": "no SWEETXNU payload",
+    "ENTRY": "el=00000001 x0=8B080000",
+    "IMAGE": "at=80270000 size=0003D000",
+    "INITRD": "start=84080000 end=84BD2808",
+    "FB": "w=000005A0 stride=00001680"
+  },
+  "screen_diagnostics": {
+    "DTB": "at=8B080000 magic=D00DFEED",
+    "IMAGE": "lo=80270000 hi=802B0000",
+    "MMU": "rc=00000000 l3=00000001",
+    "TTBR0": "pa=80288000 pa_hi=00000000",
+    "SCTLR0": "0000000000C5183A",
+    "SCTLR1": "0000000000C5183D",
+    "TCR": "00000001409CB51C",
+    "PARANGE": "mmfr0=00000002 tg16=00000001",
+    "PAR img": "FF00000080271B80",
+    "PAR fb": "44000000FA001B00",
+    "PAR gic": "0000000010200B00",
+    "PAR 12G": "0000000300000B00",
+    "FILL us": "off=0001D75F on=00002203",
+    "MEM us": "off=00009D28 on=000003DA",
+    "PSCI": "ver=00010001 smccc=00010001",
+    "GICD": "was=00000012 now=00000012",
+    "GICR": "base=10240000 waker=00000000",
+    "ENABLE": "was=00000002 now=48000002",
+    "ICC": "ctlr=00008400 grpen1=00000001",
+    "VTIMER": [
+      "irqs=0000001E other=00000000",
+      "pend=08000000 act=00000000",
+      "isr=00000080 hppi=0000001B",
+      "tctl=00000005 last=0000001B"
+    ],
+    "SGI1": [
+      "irqs=0000000A other=00000000",
+      "pend=00000002 act=00000000",
+      "isr=00000080 hppi=00000001",
+      "tctl=00000000 last=00000001"
+    ],
+    "RESET": "in 40s"
+  },
+  "reading": "observado: primeiro boot visível do shim no aparelho; as cinco linhas do handoff batem com o esperado do kit (INITRD end com o ramdisk vendor do KernelSU); MMU com cache (fill 14x, mem 41x mais rápidos), grânulo de 16 KiB, PA de 40 bits, 12 GiB mapeados, PSCI 1.1 por hvc, GICv3 com 30 IRQs do timer virtual e 10 SGIs sem espúrias. O patch 0004 (trigger do DECON0) mostrou o framebuffer desde a primeira linha.",
+  "after_reset": "o aparelho voltou sozinho à Fox (reset pelo PMU com pedido de recovery, patch 0004); 's21-troca.sh android' na Fox regravou o boot KernelSU e o Android ligou (relato do usuário)"
+}

@@ -279,11 +279,13 @@ Sem a Fox: modo download e
 
 ## 8. Depois
 
-Com o kernel subindo, os próximos testes usam o mesmo kit com `--filefrag`
-(raiz iOS `iosroot.img` em `/data`, sobreposição em RAM, sem gravar no
-armazenamento; o `filefrag -v` pode rodar na Fox, que monta o `/data`) e
-`--sweetwifi 3` e depois `4`, com os arquivos de
-`wifi/prepare_wifi_files.py` em `/usr/local/etc/wifi`.
+Com o kernel subindo, os próximos testes usam o mesmo kit com a raiz do
+iOS no fim da userdata (`--ios-root ios-root.json`, sobreposição em RAM,
+sem gravar no armazenamento; o passo a passo está em
+[s21xnu-raiz-ios-p3s.md](s21xnu-raiz-ios-p3s.md)). O `--filefrag` de um
+`iosroot.img` dentro do `/data` não serve neste aparelho: a criptografia de
+metadados cifra todos os blocos da userdata. Depois, `--sweetwifi 3` e `4`,
+com os arquivos de `wifi/prepare_wifi_files.py` em `/usr/local/etc/wifi`.
 
 ## 9. Instalar a ROM MonsterROM depois
 
@@ -310,3 +312,37 @@ Com os testes feitos e o Android stock de volta (`to-android`):
 | Loop na sonda ou no XNU | Passo 6 |
 | Android não inicia depois do passo 3 | Redefinição pela recovery ou HZC2 completo |
 | Kit recusa o firmware | Não é o HZC2 fixado; confira o telefone e o AP/BL |
+
+## Com o kernel KernelSU (29/11)
+
+O zip do [kernel-ksu](kernel-ksu.md) troca os módulos do ramdisk do
+`vendor_boot`, então o vendor_boot deixa de ser o stock (`f5b18d6b…`). No
+aparelho de referência ficou `4bf908cd…` (ramdisk de 11.872.232 bytes). Os
+kits aceitam essa variante com `--vendor-boot vendor_boot.img` (fixada em
+[vendor-boot-variants-p3s.json](references/vendor-boot-variants-p3s.json));
+qualquer outro hash é recusado. O kit não grava o vendor_boot: só usa o tamanho
+do ramdisk vendor para saber onde o S-Boot põe o nosso.
+
+Antes de usar o `s21xnu-switch.sh` com o kernel KernelSU, tire do caminho o
+`/cache/s21xnu` antigo: o "stock" guardado nele seria um boot de outra época
+(stock ou Magisk), incompatível com os módulos do vendor_boot atual. O
+`install` seguinte guarda o boot KernelSU como "stock". Com o root do
+KernelSU o script roda direto no Android (Termux com `su`); a volta continua
+pela Fox (`to-android --no-reboot`).
+
+### Troca fácil pelo celular: `s21-troca.sh`
+
+[`s21-troca.sh`](../lab/s21xnu-p3s/dualboot/s21-troca.sh) é um menu por cima
+do `s21xnu-switch.sh`. Tudo fica em `/cache/s21xnu`, que a Fox sempre monta (o
+armazenamento interno fica criptografado na recovery): o boot do Android, o
+boot de teste, uma cópia do `vendor_boot` atual, os dois scripts e as somas.
+
+    su
+    cd /sdcard/Download
+    sh s21-troca.sh prepara sonda.img     # uma vez; não troca nada
+    sh /cache/s21xnu/s21-troca.sh         # menu: 1 estado, 2 teste, 3 android, 4 emergencia
+
+Na Fox (Menu → Terminal): `sh /cache/s21xnu/s21-troca.sh android`. Na recovery
+ele reinicia por `sysrq`, sem as rotinas da Fox que recompactam a BOOT. A
+opção `emergencia` regrava o boot do Android e o `vendor_boot` guardado, os dois
+conferidos por hash. 16 testes (dash e bash), no CI.

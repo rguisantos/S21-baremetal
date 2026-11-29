@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Testes do kit de primeiro boot com firmware sintético (pins sintéticos)."""
+import json
 import hashlib
 import io
 import pathlib
@@ -85,6 +86,38 @@ class KitTests(unittest.TestCase):
         for needle in ("0x15860000", "0x12345604", "#0x80c", "#0x808", "#0x3c00", "0x19f00000"):
             self.assertIn(needle, patch)
         self.assertNotIn("#0x810", patch)        # SYSIP_DAT0 não é mais escrito
+
+    def test_vendor_variant_pinned(self):
+        # variante sintética com o mesmo formato da do KernelSU (ramdisk 11.872.232 bytes)
+        v = vendor_boot(b"K" * 11872232)
+        path = self.root / "vendor_boot-ksu.img"
+        path.write_bytes(v)
+        pinned = {"variants": {"teste-ksu": {"bytes": len(v), "sha256": kit.sha(v),
+                                             "vendor_ramdisk_size": 11872232}}}
+        table = self.root / "variants.json"
+        table.write_text(json.dumps(pinned))
+        old = kit.VENDOR_VARIANTS
+        kit.VENDOR_VARIANTS = table
+        try:
+            data, name = kit.load_vendor_variant(path)
+            self.assertEqual((data, name), (v, "teste-ksu"))
+            rep = kit.prepare(self.stock, data, self.shim, self.pem, self.root / "kit", None, name)
+            self.assertEqual(rep["vendor_boot_variant"], "teste-ksu")
+            self.assertEqual(rep["vendor_ramdisk_size"], 11872232)
+            self.assertIn("end=%08X" % (0x84080000 + 11872232 + len(kit.mk.PROBE_RAMDISK)),
+                          (self.root / "kit" / "ROTEIRO.md").read_text())
+            other = self.root / "outro.img"
+            other.write_bytes(vendor_boot(b"X" * 11872232))
+            with self.assertRaises(kit.KitError):
+                kit.load_vendor_variant(other)
+        finally:
+            kit.VENDOR_VARIANTS = old
+
+    def test_repo_vendor_variants_well_formed(self):
+        variants = json.loads(kit.VENDOR_VARIANTS.read_text())["variants"]
+        ksu = variants["ksun-p3s-v3.4.0-legacy"]
+        self.assertEqual(ksu["sha256"], "4bf908cdc596c7e484215b02e3edc137f38c54922d4295d40c8058a45d6915aa")
+        self.assertEqual((ksu["bytes"], ksu["vendor_ramdisk_size"]), (67108864, 11872232))
 
     def test_reproducible(self):
         a = kit.prepare(self.stock, self.vendor, self.shim, self.pem, self.root / "a")

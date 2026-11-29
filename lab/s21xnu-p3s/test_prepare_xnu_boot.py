@@ -73,6 +73,28 @@ class Rules(unittest.TestCase):
         with self.assertRaisesRegex(xb.kit.KitError, "--sweetwifi"):
             xb.cmdline(1, 5, True)
 
+    def test_ios_root_single_extent(self):
+        rec = {"tail_start_block": 50544640, "blocks": 4194304, "partition_blocks": 58933248,
+               "sha256": "ab" * 32, "gpt_name": "userdata", "partition": "sda34"}
+        self.assertEqual(struct.unpack("<III", xb.ufsmap_from_ios_root(rec)), (0, 50544640, 4194304))
+        # 32 GiB menos a reserva do fim ainda cabe; um bloco a mais não
+        ok = dict(rec, blocks=8388608 - xb.IOS_ROOT_RESERVE)
+        self.assertEqual(len(xb.ufsmap_from_ios_root(ok)), 12)
+        for bad in (dict(rec, blocks=8388608 - xb.IOS_ROOT_RESERVE + 1), dict(rec, gpt_name="super"),
+                    dict(rec, blocks=0), dict(rec, sha256="x"), {k: v for k, v in rec.items() if k != "blocks"}):
+            with self.assertRaises(xb.kit.KitError):
+                xb.ufsmap_from_ios_root(bad)
+
+    def test_roteiro_ios_root(self):
+        rep = {"root": True, "ufs_extents": 1, "sweetwifi": 0, "cmdline": xb.cmdline(1, 0, True),
+               "ios_root": {"start": 50544640, "blocks": 4194304, "sha256": "ab" * 32},
+               "bootimg": {"sha256": "0" * 64}, "kernel_sha256": "1" * 64, "kernel_bytes": 1,
+               "kernel_build": {"known": False, "note": "x"}}
+        r = xb.roteiro(rep)
+        self.assertIn("bloco 50544640, 4194304 blocos", r)
+        self.assertIn("ufsmap 1", r)
+        self.assertIn("--conferir", r)
+
     def test_identify_kernel(self):
         k = fake_kernel()
         with tempfile.TemporaryDirectory() as t:
@@ -135,6 +157,18 @@ class EndToEnd(unittest.TestCase):
 
     def test_shim_is_p3s(self):
         self.assertEqual(self.shim[0x38:0x3c], b"ARMd")
+
+    def test_ios_root_payload(self):
+        rec = {"tail_start_block": 50544640, "blocks": 4194304, "partition_blocks": 58933248,
+               "sha256": "ab" * 32, "gpt_name": "userdata", "partition": "sda34"}
+        _, payload, _, extra = xb.build_inputs(S21XNU, self.root / "kernel", None, 1, 0, self.root / "work2", rec)
+        self.assertEqual(extra["ufs_extents"], 1)
+        self.assertEqual(extra["ios_root"]["start"], 50544640)
+        self.assertIn(xb.ROOT_ARGS.encode(), payload)
+        self.assertNotIn(b"ufsrw", payload)
+        self.assertIn(struct.pack("<III", 0, 50544640, 4194304), payload)      # mapa dentro do ADT
+        with self.assertRaises(xb.kit.KitError):
+            xb.build_inputs(S21XNU, self.root / "kernel", self.root / "ff.txt", 1, 0, self.root / "work3", rec)
 
 
 if __name__ == "__main__":
