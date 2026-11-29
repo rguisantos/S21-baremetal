@@ -1,0 +1,19 @@
+{
+  "schema": "s21xnu-device-observation/1",
+  "date": "2026-11-29",
+  "device": "SM-G998B p3s, HZC2, Android stock + KernelSU",
+  "script": {"name": "lab/s21xnu-p3s/storage/ios_root_write.py", "commit": "796e572", "bytes": 11394},
+  "image": {"name": "raiz-teste.img", "bytes": 1048576, "sha256": "9f152be237e3bd24896764d6a58bae11ab583b23c1bcd5242c955460f62e582e",
+            "content": "zeros, 'HX' at offset 1024 and one text mark per 4 KiB block; not a real HFS volume"},
+  "observed": [
+    "f2fs: 50544635 blocos; trecho livre: bloco 50544640 da sda34, até 8388592 blocos (32.000 GiB)",
+    "RECUSADO: bateria em 18% sem carregador; ligue o carregador",
+    "imagem HX: 256 blocos (0.001 GiB), sha256 9f152be2…582e",
+    "SIMULAÇÃO: nada foi gravado. Para gravar: --confirmar GRAVAR-IOS",
+    "gravando em /dev/block/sda34 a partir do byte 207030845440...",
+    "gravado em 0 s; relendo do disco...",
+    "raiz gravada e conferida; registro em /cache/s21xnu/ios-root.json",
+    "after a full Android reboot (apps and data fine): relendo 256 blocos... raiz íntegra: 9f152be2…582e"
+  ],
+  "conclusion": "Writing below the dm of /data into the tail works, and a full Android boot leaves the tail untouched."
+}

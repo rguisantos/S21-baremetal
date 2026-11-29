@@ -4722,3 +4722,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   gera o mapa `(0, início, blocos)` e recusa `ufsrw` (o log 0047 gravaria
   fora do mapa, no f2fs); teste de ponta a ponta confere o mapa no payload.
   Falta: IPSW e `mkiosroot.sh` no PC, gravar e testar.
+- **Gravador no aparelho (29/11):** `raiz-teste.img` (1 MiB, só marcas)
+  gravada na `sda34` a partir do byte 207.030.845.440 e conferida; depois de
+  reiniciar o Android (apps e dados normais), `--conferir` deu o mesmo hash.
+  O trecho sobrevive ao boot do Android. Evidência em
+  `docs/references/aparelho-p3s-20261129-raiz-teste.json`.

@@ -51,7 +51,11 @@ feito; foi corrigida (`expected_after`) e o trecho começa na seção seguinte:
 
 ## Passos 4 a 6: raiz, gravação e kit
 
-Preparados em código; ainda não rodados no aparelho.
+Preparados em código. Gravador testado no aparelho em 29/11 com uma imagem
+de 1 MiB (só marcas de texto): simulação, gravação, releitura e, depois de
+um boot completo do Android, `--conferir` com o mesmo hash. O Android não
+toca no trecho ([evidência](references/aparelho-p3s-20261129-raiz-teste.json)).
+A trava da bateria (30 % sem carregador) recusou a primeira tentativa, a 18 %.
 
 **No PC (Linux Mint).** Baixar o IPSW
 `iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw` dos servidores da Apple
