@@ -4656,3 +4656,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   vendor_boot), estado, teste, android e emergencia (boot do Android +
   vendor_boot guardado, conferidos por hash). Na recovery reinicia por
   `sysrq`. 16 testes (dash e bash), no CI.
+- **Sonda com tela no aparelho (29/11):** primeiro boot visível do shim.
+  As cinco linhas do handoff batem com o kit (`INITRD end=84BD2808` com o
+  vendor_boot do KernelSU, IMAGE em 0x80270000, EL1 com FDT em x0, FB de
+  1440 px). Diagnóstico: MMU com cache, grânulo de 16 KiB, 12 GiB mapeados,
+  PSCI 1.1, GICv3 com timer virtual (30 IRQs) e SGI (10).
+  [Transcrição](docs/references/aparelho-p3s-20261129-sonda-tela.json).
