@@ -4734,3 +4734,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   celular). GPU Mali só 2D. iOS 16.5 do iPhone X (arm64) já chegou à tela de
   bloqueio no A56 (Exynos 1580). Próximo: checagens só de leitura e
   `xnuhost --selftest` no aparelho.
+- **XNU leu o trecho do iOS no aparelho (29/11):** kit `d113a093…` com o mapa
+  de um trecho; `"userdata" on LUN 0: first block 0x360000, 1 MiB`, `ufsmap 1
+  extents, 256 blocks`, HFS viu `HX` versão 0 (a imagem de teste) e o boot
+  parou em `cannot mount root`. Volta ao Android normal. Caminho nativo
+  provado até a leitura da raiz; falta a imagem do iOS (PC).

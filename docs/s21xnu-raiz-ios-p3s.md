@@ -87,3 +87,15 @@ monta o mapa UFS de um trecho só, `(0, 50544640, blocos)`, com
 `ufsroot=userdata ufsov=1` (escritas só na RAM). O kit recusa `ufsrw`: o log
 persistente do fork (0047) grava em `first_block + nblocks` sem passar pelo
 mapa; com a raiz no fim da userdata, isso cairia no meio do f2fs.
+
+## XNU lendo o trecho no aparelho (29/11)
+
+Kit `d113a093…` (`--ios-root` com o registro da imagem de teste): o driver
+UFS do fork assumiu o host, achou a `userdata` no bloco `0x360000` do LUN 0,
+aplicou o mapa `(0, 50544640, 256)` e leu a imagem de teste do fim da
+partição. O HFS reconheceu a assinatura `HX` e recusou a versão 0, que é o
+que a imagem de teste tem; depois `cannot mount root` em laço, como
+esperado. Uma falha `req 0x01 ocs 0x7` logo depois de assumir o host foi
+absorvida pelas novas tentativas do TUR. A sobreposição em RAM ficou em
+512 MiB (limite do driver). [Evidência](references/aparelho-p3s-20261129-xnu-raiz-teste.json).
+Falta só a raiz de verdade (IPSW + `mkiosroot.sh` no PC).

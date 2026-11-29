@@ -1,0 +1,31 @@
+{
+  "schema": "s21xnu-device-observation/1",
+  "date": "2026-11-29",
+  "device": "SM-G998B p3s, HZC2, KernelSU vendor_boot ksun-p3s-v3.4.0-legacy",
+  "kit": {"boot_img_sha256": "d113a093b56ac26e3931f8a13fb0ab1fc5b4c2eca2543a154d2dc7931614edbd",
+          "kernel_sha256": "e0c75c109c90288504606cb8062da5c2397ec61024bd91620fe60475a57320d4",
+          "fork": "2300193, run 46028220411",
+          "cmdline": "-v debug=0xc serial=3 keepsyms=1 sweetfb_scale=1 touch_panel_w=1440 touch_panel_h=3200 cpus=1 rd=ufsroot0 ufsroot=userdata ufsov=1 ufsovmb=1024 rootrw=1",
+          "ufsmap": [0, 50544640, 256]},
+  "tail_content": "raiz-teste.img (1 MiB, 'HX' at offset 1024, zeros elsewhere except text marks), sha256 9f152be2…582e",
+  "observed_on_screen": [
+    "SWEET UFS: u6 fDeviceInit done after 2 ms",
+    "SWEET UFS: req 0x01 ocs 0x7 IS 0x1",
+    "u7 TUR err=0 hex=0x0 OK",
+    "SWEET UFS: extent cap 8192",
+    "SWEET UFS: ufsmap 1 extents, 256 blocks",
+    "SWEET UFS: ufsov: RAM overlay on, 512 MiB, 256 blocks, writes never reach the disk",
+    "SWEET UFS: \"userdata\" on LUN 0: first block 0x360000, 1 MiB, read-only",
+    "BSD root: ufsroot0, major 1, minor 0",
+    "hfs_ValidateHFSPlusVolumeHeader: invalid HFSX version: 0",
+    "hfs_mount: hfs_mountfs returned error=22 for device unknown-dev",
+    "cannot mount root, errno = 19",
+    "mount(2..14) failed (the same lines repeat)"
+  ],
+  "returned": "user forced a restart and was back in Android",
+  "reading": {
+    "observed": "XNU's UFS driver took over the Exynos UFS host, found the GPT partition userdata at device block 0x360000, applied the single-extent map and read the test image from the tail: HFS saw the 'HX' signature (HFSX) and refused version 0, which is exactly what the test image holds.",
+    "req_0x01_ocs_0x7": "one SCSI command UPIU failed with OCS 0x7 (fatal error) right after the takeover; the driver resets the list and the TUR loop (up to 10 tries, 'first command after the bootloader may report a unit attention') then passed. Not fatal here.",
+    "overlay": "ufsovmb=1024 was capped to 512 MiB by the driver (SU_OV_MAXCHUNKS)."
+  }
+}
