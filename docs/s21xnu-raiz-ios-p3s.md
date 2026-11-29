@@ -48,3 +48,38 @@ conferência do script esperava o valor pedido e recusou depois do resize já
 feito; foi corrigida (`expected_after`) e o trecho começa na seção seguinte:
 **bloco 50.544.640 da `sda34`, 8.388.608 blocos = 32 GiB exatos**.
 `--registrar` grava esse trecho sem chamar o ioctl de novo.
+
+## Passos 4 a 6: raiz, gravação e kit
+
+Preparados em código; ainda não rodados no aparelho.
+
+**No PC (Linux Mint).** Baixar o IPSW
+`iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw` dos servidores da Apple
+(não entra no git), extrair os três DMGs e montar a raiz de 16 GiB com o
+`tools/mkiosroot.sh` do fork (precisa de `hfsprogs`, `apfs-fuse` e
+`rsync`). Depois:
+
+    sha256sum iosroot.img          # anotar: vai no --sha256 do celular
+    gzip -1 -k iosroot.img         # o arquivo é esparso; o .gz viaja menor
+
+**No celular (Termux, root).** Copiar `iosroot.img.gz` para o
+armazenamento e rodar
+[`ios_root_write.py`](../lab/s21xnu-p3s/storage/ios_root_write.py):
+
+    ... ios_root_write.py /sdcard/Download/iosroot.img.gz --sha256 HEX                       # simula
+    ... ios_root_write.py /sdcard/Download/iosroot.img.gz --sha256 HEX --confirmar GRAVAR-IOS
+    ... ios_root_write.py --conferir                                                          # relê do disco
+
+Travas: root; `/data` f2fs num dm sobre a userdata; `ios-tail.json` com a
+mesma partição e tamanho; o superbloco do f2fs, lido na hora, termina antes
+do trecho e o trecho começa na seção seguinte; imagem com assinatura HFS+ ou
+HFSX, múltipla de 4 KiB e menor que o trecho menos 16 blocos do fim (o fstab
+reserva 20 KiB, `length=-20480`); sha256 igual ao do PC antes de gravar; cada
+`pwrite` conferido contra os limites do trecho; releitura do disco depois.
+Grava `/cache/s21xnu/ios-root.json`.
+
+**Kit do XNU (no PC).** `prepare_xnu_boot.py … --ios-root ios-root.json`
+monta o mapa UFS de um trecho só, `(0, 50544640, blocos)`, com
+`ufsroot=userdata ufsov=1` (escritas só na RAM). O kit recusa `ufsrw`: o log
+persistente do fork (0047) grava em `first_block + nblocks` sem passar pelo
+mapa; com a raiz no fim da userdata, isso cairia no meio do f2fs.

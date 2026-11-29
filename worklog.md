@@ -4712,3 +4712,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   recusou depois do resize já feito (falso alarme, sem efeito no aparelho);
   corrigida, com `--registrar` para gravar o trecho: bloco 50.544.640,
   8.388.608 blocos (32 GiB). Testes com a aritmética do kernel.
+- **Gravador da raiz e kit com mapa de um trecho (29/11):** usuário reiniciou
+  depois do encolhimento; apps e dados intactos. `storage/ios_root_write.py`
+  (simula por padrão; `--confirmar GRAVAR-IOS`; `--conferir`) grava a raiz
+  HFS+ (crua ou .gz) na `sda34` crua a partir do bloco do `ios-tail.json`,
+  com o superbloco do f2fs relido na hora, reserva de 16 blocos no fim
+  (`length=-20480`), sha256 do PC antes e releitura depois; 7 testes com um
+  arquivo no lugar do dispositivo, no CI. `prepare_xnu_boot.py --ios-root`
+  gera o mapa `(0, início, blocos)` e recusa `ufsrw` (o log 0047 gravaria
+  fora do mapa, no f2fs); teste de ponta a ponta confere o mapa no payload.
+  Falta: IPSW e `mkiosroot.sh` no PC, gravar e testar.

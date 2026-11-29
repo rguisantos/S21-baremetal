@@ -279,11 +279,13 @@ Sem a Fox: modo download e
 
 ## 8. Depois
 
-Com o kernel subindo, os próximos testes usam o mesmo kit com `--filefrag`
-(raiz iOS `iosroot.img` em `/data`, sobreposição em RAM, sem gravar no
-armazenamento; o `filefrag -v` pode rodar na Fox, que monta o `/data`) e
-`--sweetwifi 3` e depois `4`, com os arquivos de
-`wifi/prepare_wifi_files.py` em `/usr/local/etc/wifi`.
+Com o kernel subindo, os próximos testes usam o mesmo kit com a raiz do
+iOS no fim da userdata (`--ios-root ios-root.json`, sobreposição em RAM,
+sem gravar no armazenamento; o passo a passo está em
+[s21xnu-raiz-ios-p3s.md](s21xnu-raiz-ios-p3s.md)). O `--filefrag` de um
+`iosroot.img` dentro do `/data` não serve neste aparelho: a criptografia de
+metadados cifra todos os blocos da userdata. Depois, `--sweetwifi 3` e `4`,
+com os arquivos de `wifi/prepare_wifi_files.py` em `/usr/local/etc/wifi`.
 
 ## 9. Instalar a ROM MonsterROM depois
 
