@@ -4678,3 +4678,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   Próximo: a raiz. O `/data` do Android tem criptografia de metadados, então
   um `iosroot.img` nele não é legível bloco a bloco pelo `ufsroot`; é preciso
   outra partição ou outro arranjo.
+- **Raiz do iOS sem apagar o Android (estudo, 29/11).** No aparelho: RAM
+  visível 10,3 GB com ~4 GB livres (raiz na RAM por kexec ficaria em 2–3 GB,
+  pouco para o dyld shared cache de ~2,7 GB); `/data` com 207 GB livres de
+  225 GB; `super` de 11,7 GB ocupada pelo Android. Caminho em estudo:
+  encolher a userdata online e criar uma partição sem criptografia para o
+  iOS. O fonte do kernel em uso (Samsung HYD5 `9a7841b`) tem
+  `F2FS_IOC_RESIZE_FS` (`fs/f2fs/gc.c`, `f2fs_resize_fs`: só encolhe, move
+  os dados do fim, grava checkpoint). `lab/s21xnu-p3s/storage/f2fs_resize_probe.py`
+  só lê e chama o ioctl com o tamanho atual, que pelo código retorna 0 sem
+  mudar nada; 3 testes.
