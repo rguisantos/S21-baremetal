@@ -50,6 +50,7 @@ from capture_a0_container import describe, signature_valid  # noqa: E402
 from capture_a0_formats import layout  # noqa: E402
 
 PINS = REPO / "docs" / "references" / "capture-a0-pins-hzc2.json"
+VENDOR_VARIANTS = REPO / "docs" / "references" / "vendor-boot-variants-p3s.json"
 PATCH2 = HERE / "0002-probe-lk-handoff-facts.patch"
 PATCH3 = HERE / "0003-probe-blind-pmu-marks.patch"
 PATCH4 = HERE / "0004-p3s-decon-trigger-and-pmu-reset.patch"
@@ -119,6 +120,32 @@ def load_stock(stock_dir, name, pins):
     data = lz4_frame(packed, raw_pin["bytes"])
     need(len(data) == raw_pin["bytes"] and sha(data) == raw_pin["sha256"], "%s descomprimido difere do pin" % name)
     return data
+
+
+def load_vendor_variant(path):
+    """vendor_boot.img cru fora do stock, aceito só se for uma variante fixada.
+
+    O kit não grava o vendor_boot: só usa o tamanho do ramdisk vendor, que o
+    S-Boot carrega em 0x84080000 antes do ramdisk do nosso boot.img. Devolve
+    (bytes, nome da variante)."""
+    data = pathlib.Path(path).read_bytes()
+    digest = sha(data)
+    for name, v in json.loads(VENDOR_VARIANTS.read_text())["variants"].items():
+        if v["sha256"] == digest:
+            need(len(data) == v["bytes"], "%s: tamanho difere do fixado" % name)
+            vb = mk.parse_vendor_v3(data)
+            need(vb["vendor_ramdisk_size"] == v["vendor_ramdisk_size"],
+                 "%s: ramdisk vendor difere do fixado" % name)
+            return data, name
+    raise KitError("vendor_boot %s… não é o stock HZC2 nem uma variante de %s"
+                   % (digest[:16], VENDOR_VARIANTS.name))
+
+
+def load_vendor(stock_dir, pins, vendor_path=None):
+    """Stock HZC2 do --stock-dir, ou a variante fixada passada em --vendor-boot."""
+    if vendor_path:
+        return load_vendor_variant(vendor_path)
+    return load_stock(stock_dir, "vendor_boot.img", pins), "stock-hzc2"
 
 
 def odin_tar(boot, name="AP_s21xnu_sonda.tar"):
@@ -228,7 +255,7 @@ Depois: `sh /cache/s21xnu/s21xnu-switch.sh to-android --no-reboot`.
                  "tela": "uns 40 s; olhe a tela: vermelho com texto por 15 s e depois verde por 15 s"}[blind])
 
 
-def prepare(stock_boot, stock_vendor, shim, lab_key_pem, out, blind=None):
+def prepare(stock_boot, stock_vendor, shim, lab_key_pem, out, blind=None, vendor_variant="stock-hzc2"):
     need(not out.exists(), "diretório de saída precisa ser novo: %s" % out)
     img, rep = mk.build(stock_boot, stock_vendor, shim, None)
     body_sha = rep["sha256"]
@@ -249,7 +276,7 @@ def prepare(stock_boot, stock_vendor, shim, lab_key_pem, out, blind=None):
         (out / name).write_bytes(data)
     (out / "s21xnu-switch.sh").chmod(0o755)
     report = {"schema": "s21xnu-first-boot-kit/1", "bootimg": rep, "vendor_ramdisk_size": vsize,
-              "cega": blind,
+              "cega": blind, "vendor_boot_variant": vendor_variant,
               "expected_initrd_end": hex(mk.INITRD_BASE + vsize + len(mk.PROBE_RAMDISK)),
               "shim_sha256": sha(shim), "files": {k: sha(v) for k, v in files.items()}}
     (out / "relatorio.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
@@ -265,13 +292,15 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--lab-key", help="PEM RSA4096; sem ele, gera um em OUT/lab-key.pem")
     ap.add_argument("--cega", choices=sorted(BLIND), help="sonda cega: marcas no PMU, sem tela")
+    ap.add_argument("--vendor-boot", help="vendor_boot.img cru do aparelho, quando não é o stock; "
+                    "aceito só se fixado em docs/references/vendor-boot-variants-p3s.json")
     a = ap.parse_args(argv)
     out = pathlib.Path(a.out).resolve()
     try:
         pins = json.loads(PINS.read_text())
         stock_dir = pathlib.Path(a.stock_dir)
         boot = load_stock(stock_dir, "boot.img", pins)
-        vendor = load_stock(stock_dir, "vendor_boot.img", pins)
+        vendor, variant = load_vendor(stock_dir, pins, a.vendor_boot)
         vp.pinned_clone(a.s21xnu)
         with tempfile.TemporaryDirectory() as t:
             tmp = pathlib.Path(t)
@@ -288,7 +317,7 @@ def main(argv=None):
             if not a.lab_key:
                 subprocess.run(["openssl", "genrsa", "-out", str(key), "4096"], check=True,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            report = prepare(boot, vendor, shim, key, out, a.cega)
+            report = prepare(boot, vendor, shim, key, out, a.cega, variant)
             if not a.lab_key:
                 shutil.copy(key, out / "lab-key.pem")
     except (KitError, mk.ContractError, ValueError) as e:
@@ -296,6 +325,7 @@ def main(argv=None):
         return 2
     print("kit em", out)
     print("boot.img", report["bootimg"]["sha256"])
+    print("vendor_boot:", report["vendor_boot_variant"])
     if a.cega:
         print("sonda cega (%s): resultado em /proc/last_kmsg, veja ROTEIRO.md" % a.cega)
     else:

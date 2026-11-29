@@ -310,3 +310,20 @@ Com os testes feitos e o Android stock de volta (`to-android`):
 | Loop na sonda ou no XNU | Passo 6 |
 | Android não inicia depois do passo 3 | Redefinição pela recovery ou HZC2 completo |
 | Kit recusa o firmware | Não é o HZC2 fixado; confira o telefone e o AP/BL |
+
+## Com o kernel KernelSU (29/11)
+
+O zip do [kernel-ksu](kernel-ksu.md) troca os módulos do ramdisk do
+`vendor_boot`, então o vendor_boot deixa de ser o stock (`f5b18d6b…`). No
+aparelho de referência ficou `4bf908cd…` (ramdisk de 11.872.232 bytes). Os
+kits aceitam essa variante com `--vendor-boot vendor_boot.img` (fixada em
+[vendor-boot-variants-p3s.json](references/vendor-boot-variants-p3s.json));
+qualquer outro hash é recusado. O kit não grava o vendor_boot: só usa o tamanho
+do ramdisk vendor para saber onde o S-Boot põe o nosso.
+
+Antes de usar o `s21xnu-switch.sh` com o kernel KernelSU, tire do caminho o
+`/cache/s21xnu` antigo: o "stock" guardado nele seria um boot de outra época
+(stock ou Magisk), incompatível com os módulos do vendor_boot atual. O
+`install` seguinte guarda o boot KernelSU como "stock". Com o root do
+KernelSU o script roda direto no Android (Termux com `su`); a volta continua
+pela Fox (`to-android --no-reboot`).

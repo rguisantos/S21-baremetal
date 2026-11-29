@@ -215,16 +215,19 @@ def main(argv=None):
     ap.add_argument("--sweetwifi", type=int, default=0)
     ap.add_argument("--cpus", type=int, default=1)
     ap.add_argument("--lab-key", help="PEM RSA4096 (o mesmo da sonda); sem ele, gera um em OUT/lab-key.pem")
+    ap.add_argument("--vendor-boot", help="vendor_boot.img cru do aparelho, quando não é o stock "
+                    "(variante fixada em docs/references/vendor-boot-variants-p3s.json)")
     a = ap.parse_args(argv)
     out = pathlib.Path(a.out).resolve()
     try:
         pins = json.loads(kit.PINS.read_text())
         stock_dir = pathlib.Path(a.stock_dir)
         boot = kit.load_stock(stock_dir, "boot.img", pins)
-        vendor = kit.load_stock(stock_dir, "vendor_boot.img", pins)
+        vendor, variant = kit.load_vendor(stock_dir, pins, a.vendor_boot)
         with tempfile.TemporaryDirectory() as t:
             tmp = pathlib.Path(t)
             shim, payload, kernel, extra = build_inputs(a.s21xnu, a.kernel, a.filefrag, a.cpus, a.sweetwifi, tmp)
+            extra["vendor_boot_variant"] = variant
             key = pathlib.Path(a.lab_key) if a.lab_key else tmp / "lab-key.pem"
             if not a.lab_key:
                 subprocess.run(["openssl", "genrsa", "-out", str(key), "4096"], check=True,

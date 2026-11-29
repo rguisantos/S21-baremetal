@@ -4636,3 +4636,18 @@ escolhe um destino de backup gravável: `/sdcard` e, se a FBE o bloquear na
 recovery, `/cache` (com aviso). Testes do kit: 10 (inclui o seletor de backup
 e a conferência de que todo hook chamado tem extern). Patch aplica com git
 apply e patch -p1. Build/compilação validados no CI; nada rodado no aparelho.
+
+## 2026-11-29 — kits aceitam o vendor_boot do kernel KernelSU
+
+Com o kernel-ksu gravado, o aparelho ficou com boot `ce204658…` e
+vendor_boot `4bf908cd…` (módulos trocados pelo zip; ramdisk vendor de
+11.872.232 bytes, contra 12.017.257 no stock). O backup em
+`/sdcard/ksun-p3s-backup` tem só cópias do s21xnu-switch de 27/11, sem o
+vendor_boot stock; ele continua no firmware e no `~/backup-stock` do PC.
+`prepare_first_boot.py` e `prepare_xnu_boot.py` ganharam `--vendor-boot`, que
+aceita só variantes fixadas em `docs/references/vendor-boot-variants-p3s.json`.
+Testes: variante aceita, outra recusada, fim do INITRD com o ramdisk novo.
+Kit da sonda montado na sessão com o boot stock e o vendor_boot enviados pelo
+usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
+`/cache/s21xnu` (boot com Magisk como "stock") foi movido para
+`/sdcard/Download/s21xnu-magisk-old`.

@@ -1,0 +1,13 @@
+{
+  "schema": "s21-p3s-vendor-boot-variants/1",
+  "note": "vendor_boot aceitos pelos kits além do stock HZC2 (pins em capture-a0-pins-hzc2.json). O kit não grava o vendor_boot; só usa o tamanho do ramdisk vendor para posicionar o payload depois dele em 0x84080000.",
+  "variants": {
+    "ksun-p3s-v3.4.0-legacy": {
+      "bytes": 67108864,
+      "sha256": "4bf908cdc596c7e484215b02e3edc137f38c54922d4295d40c8058a45d6915aa",
+      "vendor_ramdisk_size": 11872232,
+      "source": "vendor_boot gravado pelo zip ksun-p3s-5.4.242-ksun-p3s-v3.4.0-legacy (lab/kernel-ksu, vbmods.sh troca os módulos do ramdisk); lido do aparelho do usuário por dd em 29/11 e enviado pelo chat; o arquivo não está no repositório",
+      "kernel_boot_sha256_observed": "ce2046585a1ddb157f13a550202a0e79154214677e1ba04447b974953c09338a"
+    }
+  }
+}
