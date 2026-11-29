@@ -4698,3 +4698,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   estudo: encolher só o f2fs (~32 GiB) e gravar a raiz do iOS em claro no
   fim da `sda34`, por baixo do dm, sem mexer na GPT; o XNU leria com
   `ufsroot=userdata` e um mapa de um trecho. Nada foi gravado.
+- **Passo 1 do plano da raiz (script, nada rodou):** o usuário escolheu
+  32 GiB. `f2fs_shrink_userdata.py` simula por padrão; com `--confirmar
+  ENCOLHER-32` leva o f2fs de 58.933.243 a 50.544.128 blocos e grava o
+  trecho livre em `/cache/s21xnu/ios-tail.json`. Recusa sem userdata/dm,
+  com checkpoint desativado, bateria < 50 % sem carregador, livre < 1,5 vez
+  o corte ou resize anterior. 6 testes com os números do aparelho; no CI.
+  [Plano](docs/s21xnu-raiz-ios-p3s.md).
