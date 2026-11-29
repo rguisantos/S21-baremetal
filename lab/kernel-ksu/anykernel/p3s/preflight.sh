@@ -8,6 +8,31 @@ p3s_part() { # <nome> -> caminho do bloco
   return 1
 }
 
+# Destino do backup: /sdcard (a FBE da One UI 7 pode deixá-lo inacessível na
+# recovery) e, como fallback, /cache (não é FBE nestes aparelhos). As listas
+# são sobrescrevíveis para teste.
+: "${P3S_SDCARD_BASES:=/data/media/0 /sdcard}"
+: "${P3S_CACHE_BASES:=/cache}"
+
+p3s_writable() { # <dir> -> 0 se dá para criar e escrever ksun-p3s-backup/
+  mkdir -p "$1/ksun-p3s-backup" 2>/dev/null || return 1
+  ( : > "$1/ksun-p3s-backup/.wtest" ) 2>/dev/null || return 1
+  rm -f "$1/ksun-p3s-backup/.wtest"
+  return 0
+}
+
+p3s_backup_base() { # -> imprime <dir>/ksun-p3s-backup gravável, ou retorna 1
+  for d in $P3S_SDCARD_BASES; do
+    [ -d "$d" ] || mount /data 2>/dev/null
+    p3s_writable "$d" && { echo "$d/ksun-p3s-backup"; return 0; }
+  done
+  for d in $P3S_CACHE_BASES; do
+    mount "$d" 2>/dev/null
+    p3s_writable "$d" && { echo "$d/ksun-p3s-backup"; return 0; }
+  done
+  return 1
+}
+
 p3s_magisk_state() { # <img> <workdir> -> clean | magisk | noramdisk | unknown
   rm -rf "$2"; mkdir -p "$2"
   ( cd "$2" && magiskboot unpack "$1" ) >/dev/null 2>&1
@@ -19,7 +44,7 @@ p3s_magisk_state() { # <img> <workdir> -> clean | magisk | noramdisk | unknown
 }
 
 p3s_preflight() {
-  local bl when bak p dev bstate vstate vmounted
+  local bl when bak base p dev bstate vstate vmounted
 
   bl=$(getprop ro.boot.bootloader 2>/dev/null)
   [ "$bl" ] || bl=$(sed -n 's/.*androidboot.bootloader=\([^ ]*\).*/\1/p' /proc/cmdline)
@@ -34,17 +59,20 @@ p3s_preflight() {
   esac
 
   # Backup obrigatório de boot e vendor_boot antes de qualquer escrita.
-  [ -d /data/media/0 ] || mount /data 2>/dev/null
-  [ -d /data/media/0 ] || abort "Sem /sdcard (monte/descriptografe /data na recovery). Abortando..."
+  base=$(p3s_backup_base) || abort "Sem destino gravável para backup (/sdcard sob FBE e /cache indisponível). Abortando..."
   when=$(date +%Y%m%d-%H%M%S)
-  bak=/data/media/0/ksun-p3s-backup/$when
+  bak=$base/$when
   mkdir -p "$bak" || abort "Não consegui criar $bak. Abortando..."
   for p in boot vendor_boot; do
     dev=$(p3s_part $p) || abort "Partição $p não encontrada. Abortando..."
     dd if="$dev" of="$bak/$p.img" bs=1048576 2>/dev/null || abort "Backup de $p falhou. Abortando..."
   done
   (cd "$bak" && sha256sum boot.img vendor_boot.img > SHA256SUMS)
-  ui_print "Backup: /sdcard/ksun-p3s-backup/$when"
+  case $base in
+    /cache/*) ui_print "Backup em $bak";
+              ui_print "Aviso: /sdcard indisponível; backup foi para /cache, que um factory reset apaga. Copie para fora depois.";;
+    *) ui_print "Backup: $bak";;
+  esac
 
   # Magisk e KernelSU não convivem: exigir boot e vendor_boot sem Magisk.
   rm -rf "$AKHOME/p3s-check"

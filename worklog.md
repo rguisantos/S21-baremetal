@@ -4551,3 +4551,22 @@ G996B não tem. Os drivers LEGO do S Pen (`input/wacom`) e do laser
 fixada. E o delta passou a levar também as linhas `# ... is not set`
 (o p3s desliga RBIN, que é `default y`). `check_config.py` agora lista as
 opções do defconfig que o Kconfig descartou.
+
+## 2026-11-28 — hooks manuais do KernelSU (não-GKI) + fallback /cache
+
+Duas pendências. (1) No 5.4 não-GKI o modo tabela de syscalls compila e
+aparece no System.map, mas o caminho robusto é o modo manual do KernelSU
+Next: liguei `CONFIG_KSU_MANUAL_HOOK=y` (tabela de syscalls e kprobes
+desligadas) e criei `scripts/patches/p3s-vfs-hooks.patch`, gerado contra a
+fonte OSRC e conferido com as assinaturas exatas do KernelSU Next
+v3.4.0-legacy: `ksu_handle_execveat` (fs/exec.c), `ksu_handle_faccessat`
+(fs/open.c), `ksu_handle_stat` (fs/stat.c), `ksu_handle_vfs_read`
+(fs/read_write.c), `ksu_handle_input_handle_event` (drivers/input/input.c) e
+`ksu_handle_sys_reboot` (kernel/reboot.c, supercall e sentinela do Kbuild).
+Chamadas depois das declarações locais (sem -Wdeclaration-after-statement),
+sob `#ifdef CONFIG_KSU`; o build aplica o patch antes do make (idempotente) e
+o `check_config.py` passou a exigir o modo manual. (2) `preflight.sh` agora
+escolhe um destino de backup gravável: `/sdcard` e, se a FBE o bloquear na
+recovery, `/cache` (com aviso). Testes do kit: 10 (inclui o seletor de backup
+e a conferência de que todo hook chamado tem extern). Patch aplica com git
+apply e patch -p1. Build/compilação validados no CI; nada rodado no aparelho.
