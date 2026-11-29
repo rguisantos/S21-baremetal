@@ -327,3 +327,20 @@ Antes de usar o `s21xnu-switch.sh` com o kernel KernelSU, tire do caminho o
 `install` seguinte guarda o boot KernelSU como "stock". Com o root do
 KernelSU o script roda direto no Android (Termux com `su`); a volta continua
 pela Fox (`to-android --no-reboot`).
+
+### Troca fácil pelo celular: `s21-troca.sh`
+
+[`s21-troca.sh`](../lab/s21xnu-p3s/dualboot/s21-troca.sh) é um menu por cima
+do `s21xnu-switch.sh`. Tudo fica em `/cache/s21xnu`, que a Fox sempre monta (o
+armazenamento interno fica criptografado na recovery): o boot do Android, o
+boot de teste, uma cópia do `vendor_boot` atual, os dois scripts e as somas.
+
+    su
+    cd /sdcard/Download
+    sh s21-troca.sh prepara sonda.img     # uma vez; não troca nada
+    sh /cache/s21xnu/s21-troca.sh         # menu: 1 estado, 2 teste, 3 android, 4 emergencia
+
+Na Fox (Menu → Terminal): `sh /cache/s21xnu/s21-troca.sh android`. Na recovery
+ele reinicia por `sysrq`, sem as rotinas da Fox que recompactam a BOOT. A
+opção `emergencia` regrava o boot do Android e o `vendor_boot` guardado, os dois
+conferidos por hash. 16 testes (dash e bash), no CI.

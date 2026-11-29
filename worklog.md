@@ -4651,3 +4651,8 @@ Kit da sonda montado na sessão com o boot stock e o vendor_boot enviados pelo
 usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 `/cache/s21xnu` (boot com Magisk como "stock") foi movido para
 `/sdcard/Download/s21xnu-magisk-old`.
+- **`s21-troca.sh`**, menu por cima do `s21xnu-switch.sh` com tudo em
+  `/cache/s21xnu`: prepara (guarda a BOOT do Android, o teste e uma cópia do
+  vendor_boot), estado, teste, android e emergencia (boot do Android +
+  vendor_boot guardado, conferidos por hash). Na recovery reinicia por
+  `sysrq`. 16 testes (dash e bash), no CI.
