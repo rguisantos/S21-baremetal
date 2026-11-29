@@ -4663,3 +4663,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   PSCI 1.1, GICv3 com timer virtual (30 IRQs) e SGI (10).
   Depois do `RESET`, voltou sozinho à Fox, e o `s21-troca.sh android`
   religou o Android. [Transcrição](docs/references/aparelho-p3s-20261129-sonda-tela.json).
+- **Kit do XNU para o vendor_boot do KernelSU (29/11):** kernel
+  `e0c75c10…` (fork `2300193`, run 46028220411, até o 0151), baixado pelo
+  usuário no celular e enviado pelo chat; o `.link/…sweet.a` do zip veio
+  corrompido e não é usado. boot.img `c29dda68…`, payload em `0x84BD27E8`
+  (sem padding), sem raiz (`--filefrag` ausente), 1 CPU. Montado na sessão,
+  não está no repositório.
