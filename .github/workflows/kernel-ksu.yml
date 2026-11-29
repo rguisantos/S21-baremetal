@@ -1,0 +1,183 @@
+name: Kernel KSU (p3s)
+
+# Kernel Samsung 5.4.242 (fonte oficial G996BXXUEHYD5, Exynos 2100) para o
+# S21 Ultra (p3s), com KernelSU Next, empacotado em AnyKernel3.
+# Ver docs/kernel-ksu.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      delta_url:
+        description: "URL opcional do G998BXXSJHZA6_kernel.tar.gz (delta Samsung sobre o HYD5)"
+        required: false
+        default: ""
+      delta_sha256:
+        description: "SHA-256 do delta (obrigatório se delta_url for usado)"
+        required: false
+        default: ""
+      publish:
+        description: "Publicar o zip como pre-release"
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - lab/kernel-ksu/**
+      - .github/workflows/kernel-ksu.yml
+  push:
+    branches: [main]
+    paths:
+      - lab/kernel-ksu/**
+      - .github/workflows/kernel-ksu.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-ksu-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Fonte oficial Samsung importada do Open Source Release Center
+  KERNEL_REPO: https://github.com/xfwdrev/android_kernel_samsung_ex2100
+  KERNEL_SHA: 9a7841ba1338ebeed042ce19b129f9de536e0a47   # "Import from OSRC G996BXXUEHYD5"
+  # Drivers LEGO só do p3s (S Pen W9020, laser VL53L5): ausentes da fonte do
+  # G996B; copiados da árvore universal2100 GXJE (Samsung 5.4.242)
+  P3S_DRIVERS_SHA: ebaac6c1034cc9e3a9b26348e6d3051d115aee32
+  KSU_REPO: https://github.com/KernelSU-Next/KernelSU-Next
+  KSU_REF: v3.4.0-legacy                                 # 8af3d4fec33be32fa5d3f8dae4f380fac45bf2cd
+  KSU_SHA: 8af3d4fec33be32fa5d3f8dae4f380fac45bf2cd
+  AK3_REPO: https://github.com/osm0sis/AnyKernel3
+  AK3_SHA: 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
+  # Toolchains AOSP fixadas em docs/references/capture-a0-build-pins-hzc2.json
+  AOSP: https://android.googlesource.com/platform/prebuilts
+
+jobs:
+  build:
+    name: Build p3s + KernelSU Next
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Unit tests of the kit
+        run: python3 lab/kernel-ksu/test_kernel_ksu.py
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends bc bison flex libssl-dev libelf-dev cpio lz4 kmod zip python3 python-is-python3 rsync jq curl
+
+      - name: Fetch pinned sources and toolchains
+        run: |
+          fetch() { # <repo> <sha> <dir>
+            git init -q "$3"
+            git -C "$3" fetch -q --depth 1 "$1" "$2"
+            git -C "$3" checkout -q FETCH_HEAD
+            test "$(git -C "$3" rev-parse HEAD)" = "$2"
+          }
+          fetch "$KERNEL_REPO" "$KERNEL_SHA" "$HOME/ksrc"
+          fetch "$AK3_REPO" "$AK3_SHA" "$HOME/ak3"
+          git init -q "$HOME/p3sdrv"
+          git -C "$HOME/p3sdrv" sparse-checkout set drivers/input/wacom drivers/sensors/vl53l5 include/uapi/linux/sensor
+          git -C "$HOME/p3sdrv" fetch -q --depth 1 --filter=blob:none "$KERNEL_REPO" "$P3S_DRIVERS_SHA"
+          git -C "$HOME/p3sdrv" checkout -q FETCH_HEAD
+          ls "$HOME/p3sdrv/drivers/input/wacom" "$HOME/p3sdrv/drivers/sensors/vl53l5" | head -40
+          pins=docs/references/capture-a0-build-pins-hzc2.json
+          archive() { # <url> <dir>
+            mkdir -p "$2"
+            curl -fsSL --retry 3 "$1" | tar -xz -C "$2"
+          }
+          c=$(jq -r .clang.commit $pins); d=$(jq -r .clang.directory $pins)
+          archive "$AOSP/clang/host/linux-x86/+archive/$c/$d.tar.gz" "$HOME/clang"
+          for exe in clang clang.real ld.lld; do
+            echo "$(jq -r ".clang.executables[\"$exe\"].sha256" $pins)  $HOME/clang/bin/$exe" | sha256sum -c -
+          done
+          g=$(jq -r '.gnu_tools["aarch64-android49"].commit' $pins)
+          archive "$AOSP/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/$g.tar.gz" "$HOME/gcc"
+          g=$(jq -r '.gnu_tools["arm-android49"].commit' $pins)
+          archive "$AOSP/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/$g.tar.gz" "$HOME/gcc32"
+          "$HOME/gcc/bin/aarch64-linux-android-as" --version | head -1
+          "$HOME/gcc32/bin/arm-linux-androideabi-as" --version | head -1
+          # Histórico completo: a versão do KernelSU vem da contagem de commits
+          git clone -q "$KSU_REPO" "$HOME/ksrc/KernelSU-Next"
+          git -C "$HOME/ksrc/KernelSU-Next" checkout -q "$KSU_REF"
+          test "$(git -C "$HOME/ksrc/KernelSU-Next" rev-parse HEAD)" = "$KSU_SHA"
+          head -4 "$HOME/ksrc/Makefile"
+          "$HOME/clang/bin/clang" --version | head -1
+
+      - name: Apply optional Samsung delta (HZA6)
+        if: github.event_name == 'workflow_dispatch' && inputs.delta_url != ''
+        env:
+          DELTA_URL: ${{ inputs.delta_url }}
+          DELTA_SHA256: ${{ inputs.delta_sha256 }}
+        run: |
+          test -n "$DELTA_SHA256" || { echo "delta_sha256 obrigatório"; exit 1; }
+          curl -fsSL "$DELTA_URL" -o /tmp/delta.tar.gz
+          echo "$DELTA_SHA256  /tmp/delta.tar.gz" | sha256sum -c -
+          mkdir /tmp/delta && tar -xzf /tmp/delta.tar.gz -C /tmp/delta
+          src=/tmp/delta; [ -d /tmp/delta/Kernel ] && src=/tmp/delta/Kernel
+          (cd "$src" && find . -type f | sort)
+          rsync -a "$src"/ "$HOME/ksrc"/
+
+      - name: Build kernel and AnyKernel3 zip
+        run: |
+          KSRC=$HOME/ksrc CLANG_DIR=$HOME/clang GCC_DIR=$HOME/gcc GCC32_DIR=$HOME/gcc32 AK3_DIR=$HOME/ak3 P3S_DRIVERS_SRC=$HOME/p3sdrv DIST=$PWD/dist \
+            bash lab/kernel-ksu/build.sh 2>&1 | tee build.log | grep -vE '^  (CC|AR|LD|AS|OBJCOPY|GEN|HOSTCC|CHK|UPD|MODPOST|SYMLINK|DTC|SIGN|STRIP|INSTALL) '
+          exit "${PIPESTATUS[0]}"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: build-log
+          path: |
+            build.log
+            /home/runner/ksrc/out/.config
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ksun-p3s
+          path: |
+            dist/*.zip
+            dist/*.config
+            dist/*.System.map
+            dist/SHA256SUMS
+          retention-days: 30
+
+  release:
+    name: Pre-release
+    needs: build
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ksun-p3s
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          zip=$(ls dist/*.zip)
+          tag=kernel-ksu-$(date -u +%Y%m%d)-${GITHUB_SHA::7}
+          {
+            echo "Kernel Samsung 5.4.242 (fonte oficial HYD5) + KernelSU Next ${KSU_REF} para o SM-G998B."
+            echo "Gravar pela recovery (OrangeFox). Guia: docs/kernel-ksu.md"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } > notes.md
+          gh release create "$tag" --repo "$REPO" --prerelease --target "$GITHUB_SHA" \
+            --title "Kernel KSU p3s ${tag#kernel-ksu-}" --notes-file notes.md dist/*
