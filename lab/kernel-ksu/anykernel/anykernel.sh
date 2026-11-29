@@ -25,7 +25,9 @@ supported.vendorpatchlevels=
 BLOCK=vendor_boot;
 IS_SLOT_DEVICE=0;
 RAMDISK_COMPRESSION=auto;
-PATCH_VBMETA_FLAG=auto;
+# O flag do vbmeta é corrigido só uma vez, no boot (seção 2); aqui fica 0 para
+# não reescrever o bloco vbmeta duas vezes. (Achado da revisão do PR #124.)
+PATCH_VBMETA_FLAG=0;
 NO_MAGISK_CHECK=1;
 
 # import functions/variables and setup patching - see for reference (DO NOT REMOVE)

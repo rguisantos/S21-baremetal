@@ -135,9 +135,13 @@ def test_vbmods():
                     assert read(os.path.join(md, n)) == 'new ' + n
                 assert read(os.path.join(md, 'x.ko')) == 'old x.ko'
                 assert not os.path.exists(os.path.join(md, 'z.ko'))
-                assert read(os.path.join(md, 'modules.load')) == 'a.ko\nb.ko\n'
+                # b ganhou a dependência c (nova); c entra na modules.load antes
+                # de b, em ordem topológica (dep antes de quem depende).
+                assert read(os.path.join(md, 'modules.load')) == 'a.ko\nc.ko\nb.ko\n'
+                assert 'modules.load com 1 dep' in out
+                # modules.dep segue a mesma ordem topológica do fecho (a, c, b).
                 assert read(os.path.join(md, 'modules.dep')) == (
-                    f'{prefix}a.ko:\n{prefix}b.ko: {prefix}c.ko {prefix}a.ko\n{prefix}c.ko:\n')
+                    f'{prefix}a.ko:\n{prefix}c.ko:\n{prefix}b.ko: {prefix}c.ko {prefix}a.ko\n')
                 assert read(os.path.join(md, 'modules.alias')) == 'alias new a\n'
                 assert sorted(os.listdir(md)) == sorted(
                     ['a.ko', 'b.ko', 'c.ko', 'x.ko', 'modules.load', 'modules.dep',
@@ -149,6 +153,30 @@ def test_vbmods():
             out = run_vbmods(shell, md, nd)
             assert 'rc=1' in out and 'c.ko' in out, (shell, out)
             assert {n: read(os.path.join(md, n)) for n in os.listdir(md)} == before
+
+
+def test_vbmods_no_reorder():
+    # modules.load stock já em ordem topológica e com todas as deps -> inalterada.
+    for shell in SHELLS:
+        with tempfile.TemporaryDirectory() as tmp:
+            md, nd = make_tree(tmp, '/lib/modules/')
+            write(os.path.join(md, 'modules.load'), 'a.ko\nc.ko\nb.ko\n')
+            out = run_vbmods(shell, md, nd)
+            assert 'rc=0 n=3' in out, (shell, out)
+            assert read(os.path.join(md, 'modules.load')) == 'a.ko\nc.ko\nb.ko\n'
+            assert 'modules.load com 0 dep' in out
+
+
+def test_vbmods_load_path_prefix():
+    # modules.load stock com prefixo de caminho -> preservado na nova lista.
+    for shell in SHELLS:
+        with tempfile.TemporaryDirectory() as tmp:
+            md, nd = make_tree(tmp, '/lib/modules/')
+            write(os.path.join(md, 'modules.load'), '/lib/modules/a.ko\n/lib/modules/b.ko\n')
+            out = run_vbmods(shell, md, nd)
+            assert 'rc=0 n=3' in out, (shell, out)
+            assert read(os.path.join(md, 'modules.load')) == (
+                '/lib/modules/a.ko\n/lib/modules/c.ko\n/lib/modules/b.ko\n')
 
 
 def test_shell_syntax():
