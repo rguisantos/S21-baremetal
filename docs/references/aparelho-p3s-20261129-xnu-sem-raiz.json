@@ -1,0 +1,43 @@
+{
+  "schema": "s21xnu-device-session/1",
+  "date": "2026-11-29",
+  "device": "SM-G998B HZC2, boot KernelSU ce204658…, vendor_boot 4bf908cd…",
+  "source": "cinco fotos da tela tiradas pelo usuário; transcrição manual das linhas legíveis, as fotos não estão no repositório",
+  "kit": {
+    "boot_sha256": "c29dda6829f961ff84e83bd25942e621fd669da38ebdfc33d4c9b8b397428927",
+    "kernel_sha256": "e0c75c109c90288504606cb8062da5c2397ec61024bd91620fe60475a57320d4",
+    "fork_commit": "2300193",
+    "run_id": 46028220411,
+    "patches_up_to": "0151",
+    "root": false,
+    "cpus": 1,
+    "cmdline": "-v debug=0xc serial=3 keepsyms=1 sweetfb_scale=1 touch_panel_w=1440 touch_panel_h=3200 cpus=1"
+  },
+  "lines_seen": [
+    "VM bootstrap done: 85 maps, 165 entries and 502 holes left",
+    "iBoot version: sweet-shim",
+    "SWEET AMFI: built-in interface registered (XML entitlements)",
+    "SWEET: trust caches unavailable (Image4/AMFI not installed)",
+    "keepsyms boot arg specified; keeping linkedit segment for symbols.",
+    "SWEET: starting device-tree platform expert",
+    "SWEET RTC: published IORTC resource (no time source)",
+    "SWEET: platform expert registered",
+    "SWEET AKS: AppleKeyStore registered (no passcode, unlocked)",
+    "SWEET AMFIKIT: AppleMobileFileIntegrity registered (every cdhash trusted)",
+    "SWEET WDT: IOWatchdog registered (accepts check-ins, never fires)",
+    "SWEET SURF: IOCoreSurfaceRoot registered",
+    "SWEET HID: buttons registered (test every 0 s)",
+    "SWEET HID: touch registered sweet-hid field toggles f=0x0",
+    "sweet_mali: fb pacing: vsync absolute period 16667 us, present gate on, kick on",
+    "SWEET FB: AppleCLCD 1440x3200 stride 5760 at 0xfa000000, default surface 1, presented as ?325x2436 (primeiro dígito cortado na foto)",
+    "SWEET CPU: requested=1 selected=1 (limit=8)",
+    "SWEET CPU: cpu=0 mpidr=0x0 came alive; SGI1 OK",
+    "Copyright (c) 1982, 1986, 1989, 1991, 1993 The Regents of the University of California.",
+    "MAC Framework successfully initialized",
+    "SWEET HFS: hfs-627.100.6 registered",
+    "bsd_init / ifnet_attach lo0, gif0, stf0 scheduled",
+    "SWEET CPU: 1/1 CPUs initialized, SGI1 verified",
+    "Waiting on <dict ID=\"0\"><key>IOProviderClass</key><string ID=\"1\">IOMedia</string><key>Content</key><string ID=\"2\">Apple_HFS</string></dict>"
+  ],
+  "reading": "observado: o XNU do fork (iOS 16, patches até 0151) bootou no S21 Ultra pelo S-Boot, com o shim do p3s, o vendor_boot do KernelSU e a tela do patch 0004: plataforma, AKS, AMFI, WDT, HID (botões e toque), framebuffer 1440x3200 e a CPU 0 com SGI; BSD e rede de loopback iniciados; parou esperando a raiz Apple_HFS, que é o fim esperado sem --filefrag."
+}

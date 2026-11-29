@@ -4669,3 +4669,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   corrompido e não é usado. boot.img `c29dda68…`, payload em `0x84BD27E8`
   (sem padding), sem raiz (`--filefrag` ausente), 1 CPU. Montado na sessão,
   não está no repositório.
+- **XNU bootou no S21 Ultra (29/11).** Com o kit `c29dda68…` (kernel
+  `e0c75c10…`, até o 0151, sem raiz, 1 CPU), o XNU do fork subiu pelo
+  S-Boot até `Waiting on … IOMedia … Apple_HFS`, o fim esperado sem raiz:
+  plataforma SWEET, AKS, AMFI, WDT, botões e toque, `AppleCLCD 1440x3200
+  stride 5760 at 0xfa000000`, CPU 0 com SGI1, BSD e lo0/gif0/stf0.
+  [Transcrição](docs/references/aparelho-p3s-20261129-xnu-sem-raiz.json).
+  Próximo: a raiz. O `/data` do Android tem criptografia de metadados, então
+  um `iosroot.img` nele não é legível bloco a bloco pelo `ufsroot`; é preciso
+  outra partição ou outro arranjo.
