@@ -55,5 +55,6 @@
     ],
     "RESET": "in 40s"
   },
-  "reading": "observado: primeiro boot visível do shim no aparelho; as cinco linhas do handoff batem com o esperado do kit (INITRD end com o ramdisk vendor do KernelSU); MMU com cache (fill 14x, mem 41x mais rápidos), grânulo de 16 KiB, PA de 40 bits, 12 GiB mapeados, PSCI 1.1 por hvc, GICv3 com 30 IRQs do timer virtual e 10 SGIs sem espúrias. O patch 0004 (trigger do DECON0) mostrou o framebuffer desde a primeira linha."
+  "reading": "observado: primeiro boot visível do shim no aparelho; as cinco linhas do handoff batem com o esperado do kit (INITRD end com o ramdisk vendor do KernelSU); MMU com cache (fill 14x, mem 41x mais rápidos), grânulo de 16 KiB, PA de 40 bits, 12 GiB mapeados, PSCI 1.1 por hvc, GICv3 com 30 IRQs do timer virtual e 10 SGIs sem espúrias. O patch 0004 (trigger do DECON0) mostrou o framebuffer desde a primeira linha.",
+  "after_reset": "o aparelho voltou sozinho à Fox (reset pelo PMU com pedido de recovery, patch 0004); 's21-troca.sh android' na Fox regravou o boot KernelSU e o Android ligou (relato do usuário)"
 }

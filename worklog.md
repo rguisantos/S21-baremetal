@@ -4661,4 +4661,5 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   vendor_boot do KernelSU, IMAGE em 0x80270000, EL1 com FDT em x0, FB de
   1440 px). Diagnóstico: MMU com cache, grânulo de 16 KiB, 12 GiB mapeados,
   PSCI 1.1, GICv3 com timer virtual (30 IRQs) e SGI (10).
-  [Transcrição](docs/references/aparelho-p3s-20261129-sonda-tela.json).
+  Depois do `RESET`, voltou sozinho à Fox, e o `s21-troca.sh android`
+  religou o Android. [Transcrição](docs/references/aparelho-p3s-20261129-sonda-tela.json).
