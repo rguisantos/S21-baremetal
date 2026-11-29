@@ -99,3 +99,31 @@ esperado. Uma falha `req 0x01 ocs 0x7` logo depois de assumir o host foi
 absorvida pelas novas tentativas do TUR. A sobreposição em RAM ficou em
 512 MiB (limite do driver). [Evidência](references/aparelho-p3s-20261129-xnu-raiz-teste.json).
 Falta só a raiz de verdade (IPSW + `mkiosroot.sh` no PC).
+
+## Raiz pelo CI do GitHub (sem PC)
+
+`.github/workflows/ios-root.yml` (só disparo manual) roda
+[`ci_ios_root.sh`](../lab/s21xnu-p3s/storage/ci_ios_root.sh) num runner
+Ubuntu 24.04: baixa o IPSW da Apple (URL e SHA-256 fixados, lidos de
+api.ipsw.me em 29/11: 6.171.035.648 bytes, `ece1194f…68fb`), extrai só os
+três DMGs da identidade d22ap ([`ipsw_members.py`](../lab/s21xnu-p3s/storage/ipsw_members.py),
+conferidos contra os nomes do NOTES.md do projeto original), compila o
+`apfs-fuse` fixado (`66b86bd`; o Ubuntu não empacota), roda o
+`tools/mkiosroot.sh` do s21xnu fixado (`a128f07`) e os ajustes que levaram o
+S21+ à tela inicial (`sweet-root-tweaks.py`, `s21-setup-skip.py`,
+`s21-root-fixes.py`, fuso America/Campo_Grande), `fsck`, e publica **só a
+imagem comprimida e cifrada** (`gzip -1 | openssl enc -aes-256-cbc -pbkdf2
+-iter 200000`, senha no secret `IOS_ROOT_SENHA`), com `iosroot.json` (hashes
+da imagem crua e do arquivo cifrado). O repositório é público e a imagem tem
+software da Apple: nada sai em claro, e o artefato expira em 3 dias.
+
+Antes do primeiro disparo: o workflow precisa estar na `main` (merge do PR)
+e o secret `IOS_ROOT_SENHA` (12+ caracteres) criado em Settings → Secrets and
+variables → Actions. Não testado ainda; pontos a confirmar no primeiro run:
+o módulo `hfsplus` no kernel do runner e o espaço em `/mnt`.
+
+No celular (Termux, root), com o zip do artefato na pasta Download:
+
+    su -c "LD_LIBRARY_PATH=$PREFIX/lib $PREFIX/bin/python3 -m zipfile -e /sdcard/Download/iosroot-20H392-cifrada.zip /sdcard/Download/iosroot"
+    su -c "LD_LIBRARY_PATH=$PREFIX/lib $PREFIX/bin/openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /sdcard/Download/iosroot/iosroot.img.gz.enc -out /sdcard/Download/iosroot/iosroot.img.gz"
+    ... ios_root_write.py /sdcard/Download/iosroot/iosroot.img.gz --sha256 <image_sha256 do iosroot.json>

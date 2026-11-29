@@ -4739,3 +4739,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   extents, 256 blocks`, HFS viu `HX` versão 0 (a imagem de teste) e o boot
   parou em `cannot mount root`. Volta ao Android normal. Caminho nativo
   provado até a leitura da raiz; falta a imagem do iOS (PC).
+- **Raiz pelo CI (29/11):** workflow manual `ios-root.yml` + `ci_ios_root.sh`
+  + `ipsw_members.py` (2 testes no CI): IPSW 20H392 fixado, apfs-fuse
+  compilado, `mkiosroot.sh` e ajustes do projeto original, saída cifrada com
+  o secret `IOS_ROOT_SENHA` (repo público; artefato de 3 dias). Ainda não
+  rodou: precisa do merge na main e do secret.
