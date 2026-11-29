@@ -4727,3 +4727,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   reiniciar o Android (apps e dados normais), `--conferir` deu o mesmo hash.
   O trecho sobrevive ao boot do Android. Evidência em
   `docs/references/aparelho-p3s-20261129-raiz-teste.json`.
+- **Estudo do OneiOS (29/11):** `docs/estudo-oneios-p3s.md`. XNU como processo
+  no kernel do Android (sem gravar boot, sem tocar nos dados; imagem em
+  arquivos no /data, montável no celular). Risco principal: o kernel.kc é
+  arm64e e o Exynos 2100 não tem PAC (emulação por SIGILL nunca rodou num
+  celular). GPU Mali só 2D. iOS 16.5 do iPhone X (arm64) já chegou à tela de
+  bloqueio no A56 (Exynos 1580). Próximo: checagens só de leitura e
+  `xnuhost --selftest` no aparelho.
