@@ -3,6 +3,7 @@
 módulos do vendor_boot), sem compilar o kernel."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -52,7 +53,8 @@ def test_defconfig_derivation():
 
 def good_config():
     lines = adds() + [
-        'CONFIG_KSU=y', 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y',
+        'CONFIG_KSU=y', 'CONFIG_KSU_MANUAL_HOOK=y',
+        '# CONFIG_KSU_SYSCALL_TABLE_HOOK is not set',
         '# CONFIG_KSU_KPROBES_HOOK is not set', '# CONFIG_UH is not set',
         'CONFIG_LOCALVERSION="-ksun-p3s"', 'CONFIG_KPROBES=y',
     ]
@@ -61,9 +63,13 @@ def good_config():
 
 def test_check_config():
     assert check_config.check(good_config(), DELTA, FRAG) == []
-    bad = good_config().replace('CONFIG_KSU_SYSCALL_TABLE_HOOK=y', '') + 'CONFIG_KDP_CRED=y\nCONFIG_BCM4375=m\n'
+    # modo manual exigido: se vier a tabela de syscalls (e não o manual), falha
+    bad = good_config().replace('CONFIG_KSU_MANUAL_HOOK=y', '# CONFIG_KSU_MANUAL_HOOK is not set')
+    bad = bad.replace('# CONFIG_KSU_SYSCALL_TABLE_HOOK is not set', 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y')
+    bad += 'CONFIG_KDP_CRED=y\nCONFIG_BCM4375=m\n'
     errs = check_config.check(bad, DELTA, FRAG)
     joined = '\n'.join(errs)
+    assert 'CONFIG_KSU_MANUAL_HOOK' in joined
     assert 'CONFIG_KSU_SYSCALL_TABLE_HOOK' in joined
     assert 'CONFIG_KDP_CRED' in joined
     assert 'CONFIG_BCM4375' in joined
@@ -177,6 +183,52 @@ def test_vbmods_load_path_prefix():
             assert 'rc=0 n=3' in out, (shell, out)
             assert read(os.path.join(md, 'modules.load')) == (
                 '/lib/modules/a.ko\n/lib/modules/c.ko\n/lib/modules/b.ko\n')
+
+
+def run_backup_base(shell, sdcard, cache):
+    script = os.path.join(HERE, 'anykernel', 'p3s', 'preflight.sh')
+    code = (f'. "{script}"\n'
+            'mount() { :; }\n'
+            'p3s_backup_base; echo "rc=$?"')
+    env = dict(os.environ, P3S_SDCARD_BASES=sdcard, P3S_CACHE_BASES=cache)
+    cmd = [shell, '-c', code]
+    if shell == 'busybox':
+        cmd.insert(1, 'sh')
+    return subprocess.run(cmd, capture_output=True, text=True, env=env).stdout
+
+
+def test_backup_base():
+    # /proc/... não é criável: simula um destino não gravável.
+    for shell in SHELLS:
+        with tempfile.TemporaryDirectory() as sd, tempfile.TemporaryDirectory() as ca:
+            # sdcard gravável -> escolhe o sdcard
+            out = run_backup_base(shell, sd, ca)
+            assert out.splitlines()[0] == f'{sd}/ksun-p3s-backup', (shell, out)
+            assert 'rc=0' in out
+            # sdcard não gravável -> cai no /cache
+            out = run_backup_base(shell, '/proc/ksun-x/sd', ca)
+            assert out.splitlines()[0] == f'{ca}/ksun-p3s-backup', (shell, out)
+            assert 'rc=0' in out
+            # nenhum gravável -> rc=1, sem base
+            out = run_backup_base(shell, '/proc/ksun-x/sd', '/proc/ksun-x/ca')
+            assert out.strip() == 'rc=1', (shell, out)
+
+
+def test_hooks_patch_declares_each_call():
+    # Todo ksu_handle_* chamado pelo patch precisa ter extern declarado nele.
+    patch = open(os.path.join(HERE, '..', '..', 'scripts', 'patches',
+                              'p3s-vfs-hooks.patch')).read()
+    added = [l[1:] for l in patch.splitlines() if l.startswith('+')]
+    called, declared = set(), set()
+    for l in added:
+        m = re.search(r'\bksu_handle_(\w+)\(', l)
+        if not m:
+            continue
+        (declared if 'extern int ksu_handle_' in l else called).add(m.group(1))
+    assert called, 'patch não chama nenhum hook'
+    assert called <= declared, f'sem extern: {called - declared}'
+    # sentinela exigida pelo Kbuild do KernelSU em modo manual
+    assert 'sys_reboot' in called
 
 
 def test_shell_syntax():

@@ -64,6 +64,21 @@ grep -q 'kernelsu/' drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/
 grep -q 'drivers/kernelsu/Kconfig' drivers/Kconfig || \
   sed -i '0,/^endmenu/s//source "drivers\/kernelsu\/Kconfig"\n\nendmenu/' drivers/Kconfig
 
+# 2b) hooks manuais do KernelSU nos fontes (modo CONFIG_KSU_MANUAL_HOOK).
+# Idempotente: pula se já aplicado (a sentinela em kernel/reboot.c é o marcador
+# que o próprio Kbuild do KernelSU exige).
+HOOKS_PATCH=$HERE/../../scripts/patches/p3s-vfs-hooks.patch
+if grep -q 'ksu_handle_sys_reboot' kernel/reboot.c; then
+  echo "hooks manuais já presentes"
+elif patch -p1 --dry-run -s -f < "$HOOKS_PATCH" >/dev/null 2>&1; then
+  patch -p1 -s < "$HOOKS_PATCH"; echo "patch de hooks manuais aplicado"
+else
+  echo "patch de hooks manuais não aplica limpo"; exit 1
+fi
+for f in fs/exec.c fs/open.c fs/stat.c fs/read_write.c drivers/input/input.c kernel/reboot.c; do
+  grep -q 'ksu_handle_' "$f" || { echo "hook ausente em $f"; exit 1; }
+done
+
 # 3) compilação (variáveis do README_Kernel.txt da Samsung)
 export ARCH=arm64 PLATFORM_VERSION=11 ANDROID_MAJOR_VERSION=r SEC_BUILD_CONF_VENDOR_BUILD_OS=15
 export LOCALVERSION=   # definida e vazia: sem "+" de árvore modificada
