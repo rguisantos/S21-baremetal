@@ -29,10 +29,22 @@ em blocos de 4 KiB contados do início da partição; `tools/mkufsmap.py`).
 3. Reiniciar e conferir (`f2fs_resize_probe.py --sem-ioctl`).
 4. No PC, montar a raiz HFS+ do IPSW do iOS 16 (`tools/mkiosroot.sh` do fork).
 5. Gravar a raiz em claro nos últimos 32 GiB da `sda34`, pelo dispositivo
-   cru (por baixo do dm), a partir do bloco 50.544.128; conferindo antes que o
-   superbloco do f2fs termina ali.
+   cru (por baixo do dm), a partir do bloco 50.544.640; conferindo antes que o
+   superbloco do f2fs termina antes dali.
 6. Boot do XNU com `ufsroot=userdata`, mapa de um trecho e `ufsov=1`
    (escritas só na RAM).
 
 Sem volta pelo celular: o ioctl só encolhe. O Android fica com menos
 espaço; uma formatação de fábrica devolve tudo e apaga o iOS do fim.
+
+## Resultado do passo 2 (29/11)
+
+`--confirmar ENCOLHER-32` levou 4 s (o fim da userdata estava vazio). O
+`statvfs` passou a 192,8 GiB, com 174,2 GiB livres. O superbloco ficou com
+**50.544.635** blocos, não 50.544.128: `f2fs_resize_fs` tira seções inteiras
+do tamanho antigo (16.384 × 512 blocos de 58.933.243), e a sobra não
+alinhada do tamanho antigo (507 blocos) continua no `block_count`. A
+conferência do script esperava o valor pedido e recusou depois do resize já
+feito; foi corrigida (`expected_after`) e o trecho começa na seção seguinte:
+**bloco 50.544.640 da `sda34`, 8.388.608 blocos = 32 GiB exatos**.
+`--registrar` grava esse trecho sem chamar o ioctl de novo.

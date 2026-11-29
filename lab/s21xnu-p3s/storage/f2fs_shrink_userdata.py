@@ -7,6 +7,9 @@ Rodar como root no Android (Termux), DEPOIS do backup:
   su -c "LD_LIBRARY_PATH=$PREFIX/lib $PREFIX/bin/python3 f2fs_shrink_userdata.py"            # simula
   su -c "LD_LIBRARY_PATH=$PREFIX/lib $PREFIX/bin/python3 f2fs_shrink_userdata.py --confirmar ENCOLHER-32"
 
+Depois de um encolhimento já feito, --registrar só grava o trecho livre
+(sem chamar o ioctl).
+
 Por padrão só simula: lê tudo, calcula e mostra o que faria. Com
 --confirmar ENCOLHER-<GiB> chama F2FS_IOC_RESIZE_FS (fs/f2fs/gc.c,
 f2fs_resize_fs: só encolhe, move os dados do trecho final, grava checkpoint e
@@ -52,18 +55,35 @@ def plan(block_count, blks_per_sec, part_bytes, free_bytes, ios_gib):
     need(ios_gib >= 8, "tamanho para o iOS muito pequeno")
     part_blocks = part_bytes // BLOCK
     need(block_count <= part_blocks, "o f2fs diz ser maior que a partição")
-    need(part_blocks - block_count < 16, "o f2fs já é menor que a partição (%d blocos sobrando); resize anterior?"
-         % (part_blocks - block_count))
+    need(part_blocks - block_count < 16, "o f2fs já é menor que a partição (%d blocos sobrando); resize anterior? "
+         "Use --registrar para só gravar o trecho" % (part_blocks - block_count))
     cut = ios_gib * GIB // BLOCK
     new = (block_count - cut) // blks_per_sec * blks_per_sec
     need(new > 0, "corte maior que o f2fs")
     shrink = (block_count - new) * BLOCK
     need(free_bytes >= shrink * 3 // 2, "pouco espaço livre: %.1f GiB livres para cortar %.1f GiB"
          % (free_bytes / GIB, shrink / GIB))
+    after = expected_after(block_count, new, blks_per_sec)
+    start = tail_start(after, blks_per_sec)
     return {"old_block_count": block_count, "new_block_count": new, "section_blocks": blks_per_sec,
+            "expected_block_count_after": after,
             "shrink_gib": round(shrink / GIB, 3), "partition_blocks": part_blocks,
-            "tail_start_block": new, "tail_blocks": part_blocks - new,
-            "tail_gib": round((part_blocks - new) * BLOCK / GIB, 3)}
+            "tail_start_block": start, "tail_blocks": part_blocks - start,
+            "tail_gib": round((part_blocks - start) * BLOCK / GIB, 3)}
+
+
+def expected_after(old, new, blks_per_sec):
+    """O que o superbloco diz depois: f2fs_resize_fs tira seções inteiras do
+    tamanho ANTIGO (secs = (old-new)/seção, update_sb_metadata(-secs)), então
+    a sobra não alinhada do tamanho antigo continua no block_count.
+    Observado em 29/11: 58933243 -> 50544635 pedindo 50544128."""
+    return old - (old - new) // blks_per_sec * blks_per_sec
+
+
+def tail_start(block_count, blks_per_sec):
+    """Primeiro bloco do trecho do iOS: o block_count do f2fs arredondado para
+    cima até a seção (nunca dentro do que o f2fs declara usar)."""
+    return -(-block_count // blks_per_sec) * blks_per_sec
 
 
 def read_super(dev):
@@ -76,6 +96,27 @@ def read_super(dev):
     sb = parse_super(raw)
     need(sb["magic"] == F2FS_MAGIC, "superbloco sem magic f2fs em %s" % dev)
     return sb
+
+
+def record(p, part, say):
+    p.update(partition=part, date=time.strftime("%Y-%m-%d %H:%M:%S"))
+    os.makedirs(LOG_DIR, exist_ok=True)
+    with open(os.path.join(LOG_DIR, "ios-tail.json"), "w") as f:
+        json.dump(p, f, indent=2)
+    say("trecho do iOS: bloco %d da %s, %d blocos (%.3f GiB); gravado em %s/ios-tail.json"
+        % (p["tail_start_block"], part, p["tail_blocks"], p["tail_gib"], LOG_DIR))
+
+
+def registrar(sb, part, part_bytes, say):
+    """Sem encolher: grava o trecho livre de um f2fs já encolhido."""
+    sec = sb["blocks_per_seg"] * sb["segs_per_sec"]
+    part_blocks = part_bytes // BLOCK
+    need(part_blocks - sb["block_count"] >= 8 * GIB // BLOCK, "o f2fs não foi encolhido (sobra < 8 GiB)")
+    start = tail_start(sb["block_count"], sec)
+    p = {"block_count": sb["block_count"], "section_blocks": sec, "partition_blocks": part_blocks,
+         "tail_start_block": start, "tail_blocks": part_blocks - start,
+         "tail_gib": round((part_blocks - start) * BLOCK / GIB, 3)}
+    record(p, part, say)
 
 
 def battery():
@@ -116,6 +157,11 @@ def main(argv):
         with open("/sys/class/block/%s/size" % part) as f:
             part_bytes = int(f.read()) * 512
         sb = read_super(real)
+        if "--registrar" in argv:
+            say("f2fs: %d blocos (%.2f GiB) na %s de %.2f GiB"
+                % (sb["block_count"], sb["block_count"] * BLOCK / GIB, part, part_bytes / GIB))
+            registrar(sb, part, part_bytes, say)
+            return 0
         st = os.statvfs("/data")
         free = st.f_bavail * st.f_frsize
         p = plan(sb["block_count"], sb["blocks_per_seg"] * sb["segs_per_sec"], part_bytes, free, ios_gib)
@@ -149,13 +195,9 @@ def main(argv):
         say("feito em %.0f s; superbloco: %d blocos; statvfs: %.1f GiB total, %.1f GiB livres"
             % (time.time() - t0, after["block_count"], st.f_blocks * st.f_frsize / GIB,
                st.f_bavail * st.f_frsize / GIB))
-        need(after["block_count"] == p["new_block_count"], "o superbloco não mostra o tamanho novo")
-        p.update(partition=part, date=time.strftime("%Y-%m-%d %H:%M:%S"))
-        os.makedirs(LOG_DIR, exist_ok=True)
-        with open(os.path.join(LOG_DIR, "ios-tail.json"), "w") as f:
-            json.dump(p, f, indent=2)
-        say("trecho gravado em %s/ios-tail.json. Reinicie e confira com f2fs_resize_probe.py --sem-ioctl"
-            % LOG_DIR)
+        need(after["block_count"] == p["expected_block_count_after"],
+             "o superbloco mostra %d blocos; o esperado era %d" % (after["block_count"], p["expected_block_count_after"]))
+        record(p, part, say)
         return 0
     except Refused as e:
         say("RECUSADO: %s" % e)

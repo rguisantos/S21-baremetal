@@ -4705,3 +4705,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   com checkpoint desativado, bateria < 50 % sem carregador, livre < 1,5 vez
   o corte ou resize anterior. 6 testes com os números do aparelho; no CI.
   [Plano](docs/s21xnu-raiz-ios-p3s.md).
+- **Userdata encolhida no aparelho (29/11):** `--confirmar ENCOLHER-32`
+  rodou em 4 s (bateria 12 %, carregando); `statvfs` 192,8 GiB, 174,2 GiB
+  livres. Superbloco em 50.544.635 blocos: o kernel tira seções inteiras do
+  tamanho antigo não alinhado. A conferência do script esperava 50.544.128 e
+  recusou depois do resize já feito (falso alarme, sem efeito no aparelho);
+  corrigida, com `--registrar` para gravar o trecho: bloco 50.544.640,
+  8.388.608 blocos (32 GiB). Testes com a aritmética do kernel.

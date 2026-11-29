@@ -17,10 +17,35 @@ class PlanTests(unittest.TestCase):
         p = sh.plan(OLD, 512, PART, FREE, 32)
         self.assertEqual(p["new_block_count"], 50544128)
         self.assertEqual(p["new_block_count"] % 512, 0)
-        self.assertEqual(p["tail_start_block"], 50544128)
-        self.assertEqual(p["tail_blocks"], PART // 4096 - 50544128)
-        self.assertGreaterEqual(p["tail_gib"], 32.0)
+        # o kernel tira seções inteiras do tamanho antigo: o superbloco ficou em
+        # 50544635 no aparelho (29/11); o trecho começa na seção seguinte
+        self.assertEqual(p["expected_block_count_after"], 50544635)
+        self.assertEqual(p["tail_start_block"], 50544640)
+        self.assertEqual(p["tail_blocks"], 8388608)                 # exatamente 32 GiB
+        self.assertEqual(p["tail_gib"], 32.0)
         self.assertLess(p["shrink_gib"], 32.01)
+
+    def test_kernel_arithmetic(self):
+        self.assertEqual(sh.expected_after(58933243, 50544128, 512), 50544635)
+        self.assertEqual(sh.tail_start(50544635, 512), 50544640)
+        self.assertEqual(sh.tail_start(50544640, 512), 50544640)
+
+    def test_registrar_after_shrink(self):
+        out = []
+        old = sh.LOG_DIR
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            sh.LOG_DIR = t
+            try:
+                sh.registrar({"block_count": 50544635, "blocks_per_seg": 512, "segs_per_sec": 1},
+                             "sda34", PART, out.append)
+                import json
+                rec = json.load(open(t + "/ios-tail.json"))
+            finally:
+                sh.LOG_DIR = old
+        self.assertEqual((rec["tail_start_block"], rec["tail_blocks"]), (50544640, 8388608))
+        with self.assertRaises(sh.Refused):
+            sh.registrar({"block_count": OLD, "blocks_per_seg": 512, "segs_per_sec": 1}, "sda34", PART, out.append)
 
     def test_refuses_low_free_space(self):
         with self.assertRaises(sh.Refused):
