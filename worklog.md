@@ -4688,3 +4688,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   os dados do fim, grava checkpoint). `lab/s21xnu-p3s/storage/f2fs_resize_probe.py`
   só lê e chama o ioctl com o tamanho atual, que pelo código retorna 0 sem
   mudar nada; 3 testes.
+- **Resultado da sonda de resize no aparelho:** `/data` = dm-46 sobre a
+  `sda34` (última partição; sobram 4 MiB no fim do disco de 238 GiB); f2fs
+  1.14 de 58.933.243 blocos (224,81 GiB), seção de 512 blocos, 206 GiB
+  livres, checkpoint ativo. O ioctl com o tamanho atual deu EINVAL, como o
+  código prevê (o tamanho atual não é múltiplo da seção): o ioctl existe e
+  passou por permissão e somente leitura. O fstab da userdata não tem
+  `resize` (tem `check`, `checkpoint=fs`, `length=-20480`). Plano em
+  estudo: encolher só o f2fs (~32 GiB) e gravar a raiz do iOS em claro no
+  fim da `sda34`, por baixo do dm, sem mexer na GPT; o XNU leria com
+  `ufsroot=userdata` e um mapa de um trecho. Nada foi gravado.

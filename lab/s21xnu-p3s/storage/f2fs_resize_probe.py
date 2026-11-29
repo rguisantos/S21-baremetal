@@ -13,9 +13,11 @@ Não altera nada. Mostra:
   - os tamanhos da partição, do dm e do disco, e se há espaço livre depois da
     userdata no fim do disco;
   - a chamada F2FS_IOC_RESIZE_FS com o tamanho ATUAL. Pelo código do kernel
-    (fs/f2fs/gc.c, f2fs_resize_fs, fonte Samsung HYD5 9a7841b), com o mesmo
-    tamanho ela retorna 0 antes de qualquer mudança: confirma que o ioctl
-    existe e passa nas checagens de permissão e de somente leitura.
+    (fs/f2fs/gc.c, f2fs_resize_fs, fonte Samsung HYD5 9a7841b), ela volta
+    antes de qualquer mudança: 0 se o tamanho atual for múltiplo da seção,
+    EINVAL se não for (o alinhamento é conferido antes do caso "mesmo
+    tamanho"). Nos dois casos o ioctl existe e passou pelas checagens de
+    permissão (EPERM) e de somente leitura (EROFS); ENOTTY seria "não existe".
 
 --sem-ioctl pula a chamada (só leituras).
 """
@@ -122,7 +124,12 @@ def main(argv):
         fcntl.ioctl(fd, F2FS_IOC_RESIZE_FS, struct.pack("<Q", sb["block_count"]))
         say("RESIZE_FS com o tamanho atual: 0 (o ioctl existe e aceitaria um tamanho menor)")
     except OSError as e:
-        say("RESIZE_FS com o tamanho atual: %s (%s)" % (errno.errorcode.get(e.errno, e.errno), e.strerror))
+        name = errno.errorcode.get(e.errno, e.errno)
+        if e.errno == errno.EINVAL and sb["block_count"] % blks_per_sec:
+            say("RESIZE_FS com o tamanho atual: EINVAL, como esperado (tamanho atual não é múltiplo da "
+                "seção): o ioctl existe e passou por permissão e somente leitura; nada mudou")
+        else:
+            say("RESIZE_FS com o tamanho atual: %s (%s)" % (name, e.strerror))
     finally:
         os.close(fd)
     return 0
