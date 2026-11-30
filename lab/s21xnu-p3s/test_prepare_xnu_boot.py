@@ -69,6 +69,7 @@ class Rules(unittest.TestCase):
         self.assertTrue(xb.cmdline(8, 0, True, gui=True).endswith(xb.ROOT_ARGS + " " + xb.GUI_ARGS))
         with self.assertRaises(xb.kit.KitError):
             xb.cmdline(1, 0, False, gui=True)
+        self.assertTrue(xb.cmdline(4, 0, True, gui=True, ufshs=True).endswith(" ufshs=1"))
         with self.assertRaisesRegex(xb.kit.KitError, "precisa da raiz"):
             xb.cmdline(1, 4, False)
         with self.assertRaisesRegex(xb.kit.KitError, "--cpus"):
