@@ -4797,3 +4797,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   bloco fora da imagem (`ufsmapw_test`). Kit: `--escrita teste|ligado`
   (janela 50544640..58933232, bloco de teste 54738952); gravador:
   `--ler-bloco N`. Log do XNU legível na Fox em `/sys/fs/pstore/pmsg-ramoops-0`.
+- **Log do kit 12 pela Fox (30/11):** GPU e DVFS ok, mas o relógio ficou preso
+  em ~1 GHz o tempo todo: o 0123 lê a temperatura da bateria do registrador do
+  fuel gauge, que o Android escreve e o iOS não atualiza (53,2 C parado →
+  nível 3 → `clocks capped low`). E com `sweetfb_scale=1` cada quadro é
+  escalado pela CPU (`gpu 0 cpu 1`, kernel_task ~100%). Kit 13: letterbox
+  (`sweetfb_scale=0`, cópia 1:1 pela Mali), 60 Hz. Testar com o aparelho frio.
+  Evidência `aparelho-p3s-20261130-log-kit12.json`.
