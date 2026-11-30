@@ -1,0 +1,14 @@
+{
+  "schema": "s21xnu-device-observation/1",
+  "date": "2026-11-30",
+  "kernel_sha256": "f70a146a4b1332460cc4095eb64ebaa3f3692c905ae241c0562ea642dd194800",
+  "kit": {"n": 15, "boot_sha256": "70abc1832d4c07acf220d1fbdf0b370d929e5c6faffcc34f5fd441e22c9ff55b",
+          "args": "ufsmapw=1 ufsmapw_lo=50544640 ufsmapw_hi=58933232 ufsmapw_test=54738952, no ufsov"},
+  "boots": [
+    {"n": 1, "log": "services up, SpringBoard 84% CPU, gpucomp ok=1 fail=0, no refused/panic; returned by Vol+ and Vol-"},
+    {"n": 2, "log": "no refused/panic; new PosterBoard NSInvalidArgumentException (nil object) crash, restarted by launchd", "user": "changed brightness and dark mode"},
+    {"n": 3, "user": "brightness and dark mode kept"}
+  ],
+  "still": "FG TEMP stale 47.5 C keeps clocks capped; charger was plugged in",
+  "reading": "iOS root writes persist on the p3s through the UFS map; Android untouched (window starts after the f2fs)."
+}

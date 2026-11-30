@@ -153,3 +153,12 @@ toque chega (`SWEET HID: touch 0 down at …`) e deslizar para cima abre a
 **tela inicial** (Fotos, Ajustes). Android intacto. Caminho de cada kit em
 [aparelho-p3s-20261130-tela-inicial.json](references/aparelho-p3s-20261130-tela-inicial.json).
 Cada boot ainda é um primeiro boot (escritas só na RAM).
+
+## Escritas salvas (30/11)
+
+Kernel com o 0152 do fork (`f70a146a…`): `ufsmapw=1` grava pelo mapa, com
+WRITE(10) FUA recusado fora de `ufsmapw_lo..hi` (o trecho do iOS). Teste de um
+bloco fora da imagem conferido pela Fox (kit 14); com o kit 15 o brilho e o
+modo escuro sobrevivem ao reinício. A partir daqui o `--conferir` do gravador
+acusa diferença (a imagem muda); para voltar ao estado de fábrica, regravar o
+`iosroot.img.gz`.

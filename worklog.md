@@ -4813,3 +4813,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   vizinhos zerados). Kit 15 `--escrita ligado` (raiz gravando pelo mapa).
   Kit 13 (letterbox): quadros `gpu 1 cpu 0`; relógio ainda preso por FG TEMP
   47,8 C (bateria quente de verdade).
+- **Escritas do iOS salvas no S21 Ultra (30/11):** kit 15 (0152, `ufsmapw=1`)
+  em três boots sem escrita recusada nem panic; brilho e modo escuro mudados
+  no 2º boot continuaram no 3º. Novo: PosterBoard cai (nil em dicionário) com
+  o estado salvo. Pendentes: relógio preso pela FG TEMP velha (testar frio e
+  sem carregador), letterbox → escala pela GPU, 8 núcleos, Wi-Fi.
