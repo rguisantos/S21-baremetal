@@ -234,7 +234,7 @@ def prepare(stock_boot, stock_vendor, shim, payload, kernel, lab_key_pem, out, e
 
 
 def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=None, d22ap=None, gui=False,
-                 ufshs=False):
+                 ufshs=False, mali=False):
     """Shim, ADT e payload a partir do clone fixado + série do fork (usa o toolchain de verify_p3s_profile)."""
     vp.pinned_clone(s21xnu)
     tree = tmp / "s21xnu"
@@ -281,8 +281,19 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
         env["UFSMAP"] = str(ufsmap)
     args = cmdline(cpus, sweetwifi, with_root, gui, ufshs)
     adt, payload = tmp / "adt.bin", tmp / "payload.bin"
-    subprocess.run([sys.executable, "tools/mkadt.py", str(adt), "--board=p3s", "--highmem"], cwd=tree, env=env,
-                   check=True, stderr=subprocess.DEVNULL)
+    adt_cmd = [sys.executable, "tools/mkadt.py", str(adt), "--board=p3s", "--highmem"]
+    if mali:
+        # Mali-G78 do original (0111/0120/0121): mali=1 liga a GPU e o DVFS das
+        # CPUs (clusters a 1794/2080/2288 MHz) com o governador de carga;
+        # sweetgpucomp=1 copia as camadas para o painel pela GPU. O mkadt tira
+        # 2 MiB do topo da RAM para a GPU e diz o endereço (gpu_scratch=)
+        kit.need(with_root, "--mali só com a raiz do iOS")
+        adt_cmd.append("--gpu-scratch")
+    r = subprocess.run(adt_cmd, cwd=tree, env=env, check=True, capture_output=True, text=True)
+    if mali:
+        found = [w for w in r.stderr.split() if w.startswith("gpu_scratch=0x")]
+        kit.need(len(found) == 1, "mkadt não informou o gpu_scratch")
+        args += " mali=1 %s sweetgpucomp=1" % found[0]
     subprocess.run([sys.executable, "tools/mkpayload.py", str(pathlib.Path(kernel_path).resolve()), str(adt),
                     str(payload), "--cmdline", args], cwd=tree, check=True, stdout=subprocess.DEVNULL)
     extra.update(cmdline=args, sweetwifi=sweetwifi, cpus=cpus, adt_sha256=kit.sha(adt.read_bytes()))
@@ -298,6 +309,7 @@ def main(argv=None):
     ap.add_argument("--filefrag")
     ap.add_argument("--ios-root", help="ios-root.json do aparelho (/cache/s21xnu), raiz no fim da userdata")
     ap.add_argument("--ufshs", action="store_true", help="UFS em HS-G4 (ufshs=1)")
+    ap.add_argument("--mali", action="store_true", help="GPU Mali, DVFS das CPUs e cópia pela GPU (mali=1 ...)")
     ap.add_argument("--gui", action="store_true", help="sem console sobre a interface (sweetfb_noconsole=1 ...)")
     ap.add_argument("--d22ap-adt", help="DeviceTree do D22AP (workflow DeviceTree D22AP); dá o /product da ADT")
     ap.add_argument("--sweetwifi", type=int, default=0)
@@ -316,7 +328,7 @@ def main(argv=None):
             tmp = pathlib.Path(t)
             ios_root = json.loads(pathlib.Path(a.ios_root).read_text()) if a.ios_root else None
             shim, payload, kernel, extra = build_inputs(a.s21xnu, a.kernel, a.filefrag, a.cpus, a.sweetwifi, tmp,
-                                                        ios_root, a.d22ap_adt, a.gui, a.ufshs)
+                                                        ios_root, a.d22ap_adt, a.gui, a.ufshs, a.mali)
             extra["vendor_boot_variant"] = variant
             key = pathlib.Path(a.lab_key) if a.lab_key else tmp / "lab-key.pem"
             if not a.lab_key:
