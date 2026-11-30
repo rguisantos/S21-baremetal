@@ -234,7 +234,7 @@ def prepare(stock_boot, stock_vendor, shim, payload, kernel, lab_key_pem, out, e
 
 
 def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=None, d22ap=None, gui=False,
-                 ufshs=False, mali=False):
+                 ufshs=False, mali=False, extra_args=""):
     """Shim, ADT e payload a partir do clone fixado + série do fork (usa o toolchain de verify_p3s_profile)."""
     vp.pinned_clone(s21xnu)
     tree = tmp / "s21xnu"
@@ -294,6 +294,11 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
         found = [w for w in r.stderr.split() if w.startswith("gpu_scratch=0x")]
         kit.need(len(found) == 1, "mkadt não informou o gpu_scratch")
         args += " mali=1 %s sweetgpucomp=1" % found[0]
+    if extra_args:
+        # ajustes de teste (governador, Hz); um argumento repetido vale o último
+        bad = [w for w in extra_args.split() if w.split("=")[0] in ("ufsrw", "ufsroot", "rd", "ufsov", "sweetlog")]
+        kit.need(not bad, "argumentos proibidos em --extra-args: %s" % bad)
+        args += " " + " ".join(extra_args.split())
     subprocess.run([sys.executable, "tools/mkpayload.py", str(pathlib.Path(kernel_path).resolve()), str(adt),
                     str(payload), "--cmdline", args], cwd=tree, check=True, stdout=subprocess.DEVNULL)
     extra.update(cmdline=args, sweetwifi=sweetwifi, cpus=cpus, adt_sha256=kit.sha(adt.read_bytes()))
@@ -309,6 +314,7 @@ def main(argv=None):
     ap.add_argument("--filefrag")
     ap.add_argument("--ios-root", help="ios-root.json do aparelho (/cache/s21xnu), raiz no fim da userdata")
     ap.add_argument("--ufshs", action="store_true", help="UFS em HS-G4 (ufshs=1)")
+    ap.add_argument("--extra-args", default="", help="argumentos de boot a mais (sem ufsrw/ufsov/rd/ufsroot/sweetlog)")
     ap.add_argument("--mali", action="store_true", help="GPU Mali, DVFS das CPUs e cópia pela GPU (mali=1 ...)")
     ap.add_argument("--gui", action="store_true", help="sem console sobre a interface (sweetfb_noconsole=1 ...)")
     ap.add_argument("--d22ap-adt", help="DeviceTree do D22AP (workflow DeviceTree D22AP); dá o /product da ADT")
@@ -328,7 +334,7 @@ def main(argv=None):
             tmp = pathlib.Path(t)
             ios_root = json.loads(pathlib.Path(a.ios_root).read_text()) if a.ios_root else None
             shim, payload, kernel, extra = build_inputs(a.s21xnu, a.kernel, a.filefrag, a.cpus, a.sweetwifi, tmp,
-                                                        ios_root, a.d22ap_adt, a.gui, a.ufshs, a.mali)
+                                                        ios_root, a.d22ap_adt, a.gui, a.ufshs, a.mali, a.extra_args)
             extra["vendor_boot_variant"] = variant
             key = pathlib.Path(a.lab_key) if a.lab_key else tmp / "lab-key.pem"
             if not a.lab_key:
