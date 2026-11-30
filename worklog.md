@@ -4804,3 +4804,7 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   escalado pela CPU (`gpu 0 cpu 1`, kernel_task ~100%). Kit 13: letterbox
   (`sweetfb_scale=0`, cópia 1:1 pela Mali), 60 Hz. Testar com o aparelho frio.
   Evidência `aparelho-p3s-20261130-log-kit12.json`.
+- **Kernel 0152 (30/11):** run 46466961113 do fork, 0152 aplicado, kernel
+  `f70a146a…` (recebido pelo chat, hash conferido). Kit 14 de teste de
+  escrita `f9591335…`: `ufsmapw_test=54738952 ufsmapw_lo=50544640
+  ufsmapw_hi=58933232`, sem ufsov e sem gravar a raiz; base do kit 13.
