@@ -60,7 +60,10 @@ MACHO_MAGIC = b"\xcf\xfa\xed\xfe"
 # no binário, então só esta tabela diz se o kernel tem a correção do HID
 KERNELS = HERE.parent.parent / "docs" / "references" / "s21xnu-fork-kernels.json"
 UFS_MAP_MAX = 8192                      # "SWEET UFS: extent cap 8192"
-BASE_ARGS = "-v debug=0xc serial=3 keepsyms=1 sweetfb_scale=1 touch_panel_w=1440 touch_panel_h=3200"
+# touch_ts=1: liga o driver de toque sec_ts (0094); sem ele o SweetHIDTouch abre
+# mas nunca recebe toques (p3s, 30/11). Pinos, endereço 0x48 e LDOs do p3s
+# iguais aos do t2s (docs/references/s21xnu-board-contract-p3s-t2s-r22-20261127.json)
+BASE_ARGS = "-v debug=0xc serial=3 keepsyms=1 sweetfb_scale=1 touch_ts=1 touch_panel_w=1440 touch_panel_h=3200"
 # unentitled_ios_sim_launch=1: o kernel do fork é XNU_TARGET_OS_OSX e recusa
 # binários de plataforma iOS (launchd morto com CS_KILLED, namespace 9 code
 # 0xe) sem esse tunable; NOTES.md do s21xnu, boot 0029u, e no p3s em 29/11
