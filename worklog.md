@@ -4789,3 +4789,11 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   leitura (`sweetbattery=2 sweetchg=0`). Escritas persistentes: o kernel S21
   só tem a sobreposição em RAM na estratégia UFS (EROFS sem `ufsov`); exige
   patch novo no fork.
+- **Escritas pelo mapa (30/11, em build):** bateria do kit 12 lida certa
+  (carregando/sem carregador, porcentagem). O kernel S21 não grava no UFS
+  (só a sobreposição em RAM). Patch 0152 no fork (`rguisantos/s21xnu`,
+  branch `claude/p3s-ufs-mapped-writes`, run 46466961113): WRITE(10) FUA pelo
+  mapa, recusado no nível mais baixo fora de `ufsmapw_lo..hi`; teste de um
+  bloco fora da imagem (`ufsmapw_test`). Kit: `--escrita teste|ligado`
+  (janela 50544640..58933232, bloco de teste 54738952); gravador:
+  `--ler-bloco N`. Log do XNU legível na Fox em `/sys/fs/pstore/pmsg-ramoops-0`.

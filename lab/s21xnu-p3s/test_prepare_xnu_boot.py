@@ -90,6 +90,20 @@ class Rules(unittest.TestCase):
             with self.assertRaises(xb.kit.KitError):
                 xb.ufsmap_from_ios_root(bad)
 
+    def test_mapw_args(self):
+        rec = {"tail_start_block": 50544640, "blocks": 4194304, "partition_blocks": 58933248,
+               "sha256": "ab" * 32, "gpt_name": "userdata", "partition": "sda34"}
+        self.assertEqual(xb.mapw_args(rec, "teste"),
+                         "ufsmapw_test=54738952 ufsmapw_lo=50544640 ufsmapw_hi=58933232")
+        on = xb.mapw_args(rec, "ligado")
+        self.assertIn("ufsmapw=1 ufsmapw_lo=50544640 ufsmapw_hi=58933232", on)
+        # a janela começa no trecho: nunca abaixo do fim do f2fs (50544635)
+        self.assertGreater(int(on.split("ufsmapw_lo=")[1].split()[0]), 50544635)
+        with self.assertRaises(xb.kit.KitError):
+            xb.mapw_args(dict(rec, blocks=8388592), "teste")
+        with self.assertRaises(xb.kit.KitError):
+            xb.mapw_args(rec, "sempre")
+
     def test_roteiro_ios_root(self):
         rep = {"root": True, "ufs_extents": 1, "sweetwifi": 0, "cmdline": xb.cmdline(1, 0, True),
                "ios_root": {"start": 50544640, "blocks": 4194304, "sha256": "ab" * 32},

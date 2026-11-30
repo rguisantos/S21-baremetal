@@ -7,6 +7,7 @@ Rodar como root no Android (Termux), com a imagem já copiada para o celular:
   su -c "LD_LIBRARY_PATH=$PREFIX/lib $PREFIX/bin/python3 ios_root_write.py IMG --sha256 HEX"                      # simula
   su -c "LD_LIBRARY_PATH=$PREFIX/lib $PREFIX/bin/python3 ios_root_write.py IMG --sha256 HEX --confirmar GRAVAR-IOS"
   su -c "LD_LIBRARY_PATH=$PREFIX/lib $PREFIX/bin/python3 ios_root_write.py --conferir"                            # relê
+  su -c "... ios_root_write.py --ler-bloco N"       # bloco do teste de escrita do kernel (0152), só leitura
 
 IMG: iosroot.img do `tools/mkiosroot.sh` do fork, cru ou em .gz (lido em
 fluxo). HEX: o `sha256sum` da imagem CRUA, calculado no PC.
@@ -201,6 +202,23 @@ def main(argv):
         dev = "/dev/block/" + part
         say("f2fs: %d blocos; trecho livre: bloco %d da %s, até %d blocos (%.3f GiB)"
             % (sb["block_count"], start, part, max_blocks, max_blocks * BLOCK / 2**30))
+
+        if "--ler-bloco" in argv:
+            # 0152 (ufsmapw_test): o kernel grava S21XNU-MAPW-TEST + carimbo num
+            # bloco do trecho fora da imagem; aqui só se lê esse bloco
+            n = int(arg("--ler-bloco"))
+            need(start <= n < start + max_blocks, "bloco %d fora do trecho" % n)
+            fd = os.open(dev, os.O_RDONLY)
+            try:
+                os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+                b = os.pread(fd, BLOCK, n * BLOCK)
+            finally:
+                os.close(fd)
+            say("bloco %d: %s" % (n, b[:24].hex()))
+            ok = b[:16] == b"S21XNU-MAPW-TEST" and all(b[i] == (i * 7 + 1) & 0xFF for i in range(24, BLOCK))
+            say("marca do teste de escrita: %s" % ("PRESENTE (carimbo 0x%x)" % int.from_bytes(b[16:24], "little")
+                                                 if ok else "ausente"))
+            return 0
 
         if "--conferir" in argv:
             with open(os.path.join(LOG_DIR, "ios-root.json")) as f:
