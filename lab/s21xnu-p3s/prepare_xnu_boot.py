@@ -295,10 +295,11 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
         kit.need(len(found) == 1, "mkadt não informou o gpu_scratch")
         args += " mali=1 %s sweetgpucomp=1" % found[0]
     if extra_args:
-        # ajustes de teste (governador, Hz); um argumento repetido vale o último
+        # ajustes de teste (governador, Hz); substituem o mesmo argumento já presente
         bad = [w for w in extra_args.split() if w.split("=")[0] in ("ufsrw", "ufsroot", "rd", "ufsov", "sweetlog")]
         kit.need(not bad, "argumentos proibidos em --extra-args: %s" % bad)
-        args += " " + " ".join(extra_args.split())
+        keys = {w.split("=")[0] for w in extra_args.split()}
+        args = " ".join(w for w in args.split() if w.split("=")[0] not in keys) + " " + " ".join(extra_args.split())
     subprocess.run([sys.executable, "tools/mkpayload.py", str(pathlib.Path(kernel_path).resolve()), str(adt),
                     str(payload), "--cmdline", args], cwd=tree, check=True, stdout=subprocess.DEVNULL)
     extra.update(cmdline=args, sweetwifi=sweetwifi, cpus=cpus, adt_sha256=kit.sha(adt.read_bytes()))
