@@ -4818,3 +4818,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   no 2º boot continuaram no 3º. Novo: PosterBoard cai (nil em dicionário) com
   o estado salvo. Pendentes: relógio preso pela FG TEMP velha (testar frio e
   sem carregador), letterbox → escala pela GPU, 8 núcleos, Wi-Fi.
+- **Wi-Fi BCM4389 detectado no S21 Ultra (30/11):** kit 16 (`sweetwifi=3`):
+  enlace PCIe L0 na 1ª tentativa, 14e4:4441, `W2b PASS: chip 4389 rev 3`. O
+  firmware não pode ir para o HFS+ pelo Android: 0153 no fork (run
+  46500319039) lê os três arquivos de um blob no trecho (`sweetwififw`,
+  SHA-256 por arquivo, só dentro da janela ufsmapw); `wifi/wifi_fw_write.py`
+  grava o blob no bloco 54738960 a partir de /vendor/firmware/wifi (hashes
+  fixados), 4 testes no CI.
