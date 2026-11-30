@@ -4755,3 +4755,11 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   iOSRoot`, `/sbin/launchd` carregado e morto com CS_KILLED (namespace 9 code
   0xe), como no boot 0029u do projeto original. `ROOT_ARGS` ganha
   `unentitled_ios_sim_launch=1`; kit 2 `7f764678…`.
+- **Kit 2 no aparelho (30/11):** launchd, backboardd, SpringBoard e dezenas de
+  serviços sobem; maçã na tela; toque aberto (`SweetHIDTouch`). SpringBoard
+  morre em laço: `Failed to load bounding path bitmap … BoundingPathBitmap-
+  1125x2436` com `IODeviceTree:/product -> none`. O projeto original copia o
+  /product do DeviceTree real do D22AP (0059). Workflow `ios-devicetree.yml`
+  (run 46408776928) extraiu o DeviceTree por HTTP Range (61 propriedades em
+  /product), cifrado; `prepare_xnu_boot.py --d22ap-adt`. Kit 3 `1dd3ae38…`
+  (DeviceTree `9e670987…`, só na sessão, fora do git).
