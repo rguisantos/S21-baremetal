@@ -4838,3 +4838,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   acesso à TCM passa por funções com janela (cópia do firmware/NVRAM,
   console, anéis, índices); `tcm_probe()` testa janela em 0x200000 (RAM
   inteira) e, se falhar, usa 0 e 0x400000. Build do kernel: run 46526862256.
+- **Kit 18 (30/11), firmware do Wi-Fi rodando:** kernel 0154 `cfcff13c…`,
+  kit `51cf597e…`. Janela em 0x200000 não funciona; janelas em 0 e
+  0x400000 sim. `W4 PASS: the firmware is up`, console `RTE (PCIE-MSGBUF)
+  20.80.87.4 ... BCM4389 r3`, anéis montados. O primeiro ioctl derruba o
+  firmware: `Phase mismatch ... Expected:0x80 received:0x00`. 0155 no fork
+  (`e72b0d5`): bit de fase H2D como o bcmdhd + `HOSTCAP_H2D_VALID_PHASE`.
+  Build: run 46531444752.
