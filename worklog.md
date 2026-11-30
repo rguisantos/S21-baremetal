@@ -4808,3 +4808,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `f70a146a…` (recebido pelo chat, hash conferido). Kit 14 de teste de
   escrita `f9591335…`: `ufsmapw_test=54738952 ufsmapw_lo=50544640
   ufsmapw_hi=58933232`, sem ufsov e sem gravar a raiz; base do kit 13.
+- **Escrita no UFS provada (30/11):** kit 14 gravou o bloco 54738952 da
+  userdata com o padrão completo (conferido pela Fox: 4096 bytes certos,
+  vizinhos zerados). Kit 15 `--escrita ligado` (raiz gravando pelo mapa).
+  Kit 13 (letterbox): quadros `gpu 1 cpu 0`; relógio ainda preso por FG TEMP
+  47,8 C (bateria quente de verdade).
