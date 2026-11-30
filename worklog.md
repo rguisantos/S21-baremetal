@@ -4830,3 +4830,11 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   clm 57440 B), relido com SHA-256 ok. Kernel 0153 `382c27eb…` (run
   46500319039). Kit 17 `8b3b5967…`: kit 15 + `sweetwifi=4
   sweetwififw=54738960`.
+- **Kit 17 no aparelho (30/11):** o blob é lido (sta.bin e nvram com SHA-256
+  ok), SYSMEM rev 9 com 21 bancos de RAM: RAM 0x200000 + 0x2a0000 termina em
+  0x4a0000, além dos 4 MB do BAR2 → `W4 FAIL ... not within BAR2's
+  0x400000`; o Wi-Fi não liga. 0154 no fork (`8305fe7`): o BAR2 vira janela
+  móvel pelo registrador de config 0x84, como o `bar1_switch` do bcmdhd; todo
+  acesso à TCM passa por funções com janela (cópia do firmware/NVRAM,
+  console, anéis, índices); `tcm_probe()` testa janela em 0x200000 (RAM
+  inteira) e, se falhar, usa 0 e 0x400000. Build do kernel: run 46526862256.
