@@ -60,7 +60,10 @@ MACHO_MAGIC = b"\xcf\xfa\xed\xfe"
 KERNELS = HERE.parent.parent / "docs" / "references" / "s21xnu-fork-kernels.json"
 UFS_MAP_MAX = 8192                      # "SWEET UFS: extent cap 8192"
 BASE_ARGS = "-v debug=0xc serial=3 keepsyms=1 sweetfb_scale=1 touch_panel_w=1440 touch_panel_h=3200"
-ROOT_ARGS = "rd=ufsroot0 ufsroot=userdata ufsov=1 ufsovmb=1024 rootrw=1"
+# unentitled_ios_sim_launch=1: o kernel do fork é XNU_TARGET_OS_OSX e recusa
+# binários de plataforma iOS (launchd morto com CS_KILLED, namespace 9 code
+# 0xe) sem esse tunable; NOTES.md do s21xnu, boot 0029u, e no p3s em 29/11
+ROOT_ARGS = "rd=ufsroot0 ufsroot=userdata ufsov=1 ufsovmb=1024 rootrw=1 unentitled_ios_sim_launch=1"
 SU_OV_MAXBLOCKS = 1 << 24               # 0084: a sobreposição em RAM cobre até 64 GiB
 IOS_ROOT_RESERVE = 16                   # storage/ios_root_write.py: fim da partição (length=-20480)
 

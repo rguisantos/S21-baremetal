@@ -4749,3 +4749,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   corrompido no download do celular (tamanho certo, hash errado). Correção:
   pedaços de 1000 MiB em artefatos separados com `PARTES.sha256`; fuso
   resolvido dentro da imagem.
+- **Raiz do iOS montada no aparelho (29/11):** run `46327791575` em 6 pedaços
+  (um corrompido no download do navegador, refeito pelo curl), decifrado e
+  gravado (214 s, releitura e `--conferir` ok). Kit `7518bafb…`: `hfs: mounted
+  iOSRoot`, `/sbin/launchd` carregado e morto com CS_KILLED (namespace 9 code
+  0xe), como no boot 0029u do projeto original. `ROOT_ARGS` ganha
+  `unentitled_ios_sim_launch=1`; kit 2 `7f764678…`.
