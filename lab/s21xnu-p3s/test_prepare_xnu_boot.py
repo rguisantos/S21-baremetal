@@ -66,6 +66,9 @@ class Rules(unittest.TestCase):
         self.assertNotIn("ufshs", c)
         self.assertLess(len(c.encode()), 607)
         self.assertIn("sweetwifi=3", xb.cmdline(1, 3, False))
+        self.assertTrue(xb.cmdline(8, 0, True, gui=True).endswith(xb.ROOT_ARGS + " " + xb.GUI_ARGS))
+        with self.assertRaises(xb.kit.KitError):
+            xb.cmdline(1, 0, False, gui=True)
         with self.assertRaisesRegex(xb.kit.KitError, "precisa da raiz"):
             xb.cmdline(1, 4, False)
         with self.assertRaisesRegex(xb.kit.KitError, "--cpus"):

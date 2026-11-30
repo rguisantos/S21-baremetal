@@ -4763,3 +4763,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   (run 46408776928) extraiu o DeviceTree por HTTP Range (61 propriedades em
   /product), cifrado; `prepare_xnu_boot.py --d22ap-adt`. Kit 3 `1dd3ae38…`
   (DeviceTree `9e670987…`, só na sessão, fora do git).
+- **Tela de bloqueio do iOS no S21 Ultra (30/11):** kit 3 (`1dd3ae38…`, com o
+  /product do D22AP) subiu até a tela de bloqueio (data, hora e botão da
+  câmera), relatado pelo usuário; lento com 1 núcleo, console por cima, laços
+  conhecidos de `bluetoothd`/`nanotimekitcompaniond` sem hardware e o
+  amostrador (`SMP --- sample N`). `prepare_xnu_boot.py --gui` (console
+  mudo, 30 Hz, sem amostrador, como o boot0105.sh do original); kits 4 com
+  `cpus=8` (`e3d622a5…`) e `cpus=4` (`b49ea06f…`).

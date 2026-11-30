@@ -98,7 +98,13 @@ def check_kernel(data):
     kit.need(not missing, "kernel sem os patches do p3s: falta %s" % ", ".join(missing))
 
 
-def cmdline(cpus, sweetwifi, with_root):
+# Interface do iOS sem o console por cima, 30 Hz e sem o amostrador de
+# processos (linhas "SMP --- sample N"), como o boot0105.sh do projeto
+# original na tela inicial do S21+; os panics deixam de aparecer na tela
+GUI_ARGS = "sweetfb_noconsole=1 sweetfb_hz=30 sweetsample=-"
+
+
+def cmdline(cpus, sweetwifi, with_root, gui=False):
     kit.need(1 <= cpus <= 8, "--cpus fora de 1..8")
     kit.need(0 <= sweetwifi <= 4, "--sweetwifi fora de 0..4")
     kit.need(not (sweetwifi >= 4 and not with_root),
@@ -108,6 +114,9 @@ def cmdline(cpus, sweetwifi, with_root):
         args += " " + ROOT_ARGS
     if sweetwifi:
         args += " sweetwifi=%d" % sweetwifi
+    if gui:
+        kit.need(with_root, "--gui só faz sentido com a raiz do iOS")
+        args += " " + GUI_ARGS
     kit.need("ufsrw" not in args, "ufsrw na linha de comando (gravaria no UFS)")
     kit.need(not with_root or "ufsov=1" in args, "raiz sem a sobreposição em RAM (ufsov=1)")
     return args
@@ -212,7 +221,7 @@ def prepare(stock_boot, stock_vendor, shim, payload, kernel, lab_key_pem, out, e
     return report
 
 
-def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=None, d22ap=None):
+def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=None, d22ap=None, gui=False):
     """Shim, ADT e payload a partir do clone fixado + série do fork (usa o toolchain de verify_p3s_profile)."""
     vp.pinned_clone(s21xnu)
     tree = tmp / "s21xnu"
@@ -257,7 +266,7 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
         kit.need(0 < n <= UFS_MAP_MAX, "mapa UFS com %d extents (o kernel aceita até %d)" % (n, UFS_MAP_MAX))
         extra["ufs_extents"] = n
         env["UFSMAP"] = str(ufsmap)
-    args = cmdline(cpus, sweetwifi, with_root)
+    args = cmdline(cpus, sweetwifi, with_root, gui)
     adt, payload = tmp / "adt.bin", tmp / "payload.bin"
     subprocess.run([sys.executable, "tools/mkadt.py", str(adt), "--board=p3s", "--highmem"], cwd=tree, env=env,
                    check=True, stderr=subprocess.DEVNULL)
@@ -275,6 +284,7 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--filefrag")
     ap.add_argument("--ios-root", help="ios-root.json do aparelho (/cache/s21xnu), raiz no fim da userdata")
+    ap.add_argument("--gui", action="store_true", help="sem console sobre a interface (sweetfb_noconsole=1 ...)")
     ap.add_argument("--d22ap-adt", help="DeviceTree do D22AP (workflow DeviceTree D22AP); dá o /product da ADT")
     ap.add_argument("--sweetwifi", type=int, default=0)
     ap.add_argument("--cpus", type=int, default=1)
@@ -292,7 +302,7 @@ def main(argv=None):
             tmp = pathlib.Path(t)
             ios_root = json.loads(pathlib.Path(a.ios_root).read_text()) if a.ios_root else None
             shim, payload, kernel, extra = build_inputs(a.s21xnu, a.kernel, a.filefrag, a.cpus, a.sweetwifi, tmp,
-                                                        ios_root, a.d22ap_adt)
+                                                        ios_root, a.d22ap_adt, a.gui)
             extra["vendor_boot_variant"] = variant
             key = pathlib.Path(a.lab_key) if a.lab_key else tmp / "lab-key.pem"
             if not a.lab_key:
