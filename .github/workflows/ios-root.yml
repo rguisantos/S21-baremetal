@@ -55,12 +55,79 @@ jobs:
         run: |
           sudo mkdir -p /mnt/iosroot && sudo chown "$(id -u):$(id -g)" /mnt/iosroot
           bash lab/s21xnu-p3s/storage/ci_ios_root.sh /tmp/s21xnu /mnt/iosroot/work /mnt/iosroot/out "${{ inputs.tamanho }}"
+      - name: Pedaços
+        id: partes
+        run: echo "n=$(ls /mnt/iosroot/out/iosroot.part* | wc -l)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: iosroot-20H392-cifrada
+          name: iosroot-20H392-manifesto
           path: |
-            /mnt/iosroot/out/iosroot.img.gz.enc
             /mnt/iosroot/out/iosroot.json
+            /mnt/iosroot/out/PARTES.sha256
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.partes.outputs.n) > 0 }}
+        with:
+          name: iosroot-20H392-parte0
+          path: /mnt/iosroot/out/iosroot.part0
           compression-level: 0
           retention-days: 3
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.partes.outputs.n) > 1 }}
+        with:
+          name: iosroot-20H392-parte1
+          path: /mnt/iosroot/out/iosroot.part1
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.partes.outputs.n) > 2 }}
+        with:
+          name: iosroot-20H392-parte2
+          path: /mnt/iosroot/out/iosroot.part2
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.partes.outputs.n) > 3 }}
+        with:
+          name: iosroot-20H392-parte3
+          path: /mnt/iosroot/out/iosroot.part3
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.partes.outputs.n) > 4 }}
+        with:
+          name: iosroot-20H392-parte4
+          path: /mnt/iosroot/out/iosroot.part4
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.partes.outputs.n) > 5 }}
+        with:
+          name: iosroot-20H392-parte5
+          path: /mnt/iosroot/out/iosroot.part5
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.partes.outputs.n) > 6 }}
+        with:
+          name: iosroot-20H392-parte6
+          path: /mnt/iosroot/out/iosroot.part6
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.partes.outputs.n) > 7 }}
+        with:
+          name: iosroot-20H392-parte7
+          path: /mnt/iosroot/out/iosroot.part7
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+      - name: Mais de 8 pedaços?
+        run: test "${{ steps.partes.outputs.n }}" -le 8

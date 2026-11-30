@@ -127,3 +127,19 @@ No celular (Termux, root), com o zip do artefato na pasta Download:
     su -c "LD_LIBRARY_PATH=$PREFIX/lib $PREFIX/bin/python3 -m zipfile -e /sdcard/Download/iosroot-20H392-cifrada.zip /sdcard/Download/iosroot"
     su -c "LD_LIBRARY_PATH=$PREFIX/lib $PREFIX/bin/openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /sdcard/Download/iosroot/iosroot.img.gz.enc -out /sdcard/Download/iosroot/iosroot.img.gz"
     ... ios_root_write.py /sdcard/Download/iosroot/iosroot.img.gz --sha256 <image_sha256 do iosroot.json>
+
+### Primeiro run (29/11) e pedaços
+
+Run `46322501350` (main `8cfa675`): IPSW conferido, módulo `hfsplus` e
+`apfs-fuse` ok no runner, raiz de 16 GiB com 12 GiB usados, `fsck` limpo;
+imagem crua `d3829f36…a6f7`, cifrada `8413ff79…9903` (6.210.417.424 bytes).
+O fuso não mudou (`/var` é link absoluto dentro da imagem; corrigido
+resolvendo os links a partir da raiz montada). No celular, o zip de 6,2 GB
+chegou com o tamanho certo e o sha256 errado (`808dd227…` contra o digest
+do GitHub `91b6222e…`): corrupção no download. Agora o arquivo cifrado sai
+em pedaços de 1000 MiB, cada um num artefato, com `PARTES.sha256` no
+artefato do manifesto; refaz-se só o pedaço ruim. No celular:
+
+    for z in /sdcard/Download/iosroot-20H392-*.zip; do python3 -m zipfile -e "$z" /sdcard/Download/iosroot; done
+    cd /sdcard/Download/iosroot && sha256sum -c PARTES.sha256
+    cat iosroot.part? > iosroot.img.gz.enc && sha256sum iosroot.img.gz.enc   # = encrypted_sha256 do iosroot.json

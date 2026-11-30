@@ -4744,3 +4744,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   compilado, `mkiosroot.sh` e ajustes do projeto original, saída cifrada com
   o secret `IOS_ROOT_SENHA` (repo público; artefato de 3 dias). Ainda não
   rodou: precisa do merge na main e do secret.
+- **Primeiro run da raiz no CI (29/11):** run `46322501350` ok em ~10 min
+  (raiz 16 GiB, 12 GiB usados, fsck limpo, crua `d3829f36…`). Zip de 6,2 GB
+  corrompido no download do celular (tamanho certo, hash errado). Correção:
+  pedaços de 1000 MiB em artefatos separados com `PARTES.sha256`; fuso
+  resolvido dentro da imagem.
