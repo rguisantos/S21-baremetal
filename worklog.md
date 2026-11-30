@@ -4770,3 +4770,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   amostrador (`SMP --- sample N`). `prepare_xnu_boot.py --gui` (console
   mudo, 30 Hz, sem amostrador, como o boot0105.sh do original); kits 4 com
   `cpus=8` (`e3d622a5…`) e `cpus=4` (`b49ea06f…`).
+- **TELA INICIAL DO iOS NO S21 ULTRA (30/11 11:57):** kit 6 (`fe34626a…`,
+  `touch_ts=1` + `ufshs=1` + 4 núcleos + /product do D22AP): maçã em ~1 min,
+  tela de bloqueio em ~2 min, toque funcionando, desbloqueio até a tela
+  inicial (Fotos, Ajustes). Sem perder o Android. Kit 4 (8 núcleos, sem
+  ufshs) levou ~25 min até a maçã e não passou dela. Próximos: kit com a
+  interface sem console, escritas persistentes só dentro do trecho do iOS,
+  GPU/Wi-Fi do projeto original.

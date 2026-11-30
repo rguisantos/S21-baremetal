@@ -9,10 +9,6 @@ name: DeviceTree D22AP (p3s)
 
 on:
   workflow_dispatch:
-  # primeira execução antes de existir na main (o disparo manual exige a main)
-  push:
-    branches: [claude/raiz-ci-partes]
-    paths: [.github/workflows/ios-devicetree.yml]
 
 permissions:
   contents: read

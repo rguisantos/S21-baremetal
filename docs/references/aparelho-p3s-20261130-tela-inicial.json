@@ -1,0 +1,17 @@
+{
+  "schema": "s21xnu-device-observation/1",
+  "date": "2026-11-30",
+  "device": "SM-G998B p3s, HZC2, KernelSU vendor_boot ksun-p3s-v3.4.0-legacy; Android data intact",
+  "root": {"image_sha256": "0b875be426ac82c1501b42f4d06ccff90afb984041198029130d52369e5b554d", "ci_run": 46327791575,
+           "where": "raw tail of userdata (sda34) from block 50544640, 4194304 blocks, below the f2fs"},
+  "kits": [
+    {"n": 2, "boot_sha256": "7f7646780a73dbb39cc9144231e171704decf5920e311891e38001e31bd6e455", "result": "launchd, backboardd, SpringBoard up; Apple logo; SpringBoard crash loop on BoundingPathBitmap-1125x2436 (IODeviceTree:/product -> none)"},
+    {"n": 3, "boot_sha256": "1dd3ae38c9c038ec5128d2893b2924d9245bc63207257fc07cde50e59ba83002", "change": "+ /product of the D22AP DeviceTree", "result": "lock screen (date, time, camera button), 1 core, slow; touch did not respond"},
+    {"n": 4, "boot_sha256": "e3d622a5125aea8d9002ab591f537f8bfb4b6df87972a43482c63997537d01f1", "change": "--gui, cpus=8", "result": "~25 min to the Apple logo; still on the logo after ~20 min more; abandoned"},
+    {"n": 5, "boot_sha256": "17347090ce2bbf0d994186b7213a0b1b06cd4e9406eb8dd2f75d7f301f4836bd", "change": "cpus=4, ufshs=1, console on", "result": "Apple logo ~1 min, lock screen ~2 min after the switch; touch did not respond"},
+    {"n": 6, "boot_sha256": "fe34626aa773f94109612b9eb434b3aa9410de206a4d9d7fb88482c852ce1a0c", "change": "+ touch_ts=1", "result": "SWEET HID: touch 0 down at ... on each touch; swipe up unlocked to the HOME SCREEN (Photos, Settings)"}
+  ],
+  "cmdline_kit6": "-v debug=0xc serial=3 keepsyms=1 sweetfb_scale=1 touch_ts=1 touch_panel_w=1440 touch_panel_h=3200 cpus=4 rd=ufsroot0 ufsroot=userdata ufsov=1 ufsovmb=1024 rootrw=1 unentitled_ios_sim_launch=1 ufshs=1",
+  "known_noise": ["bluetoothd, nanotimekitcompaniond, AegirPoster relaunch loops (no hardware / no GPU)", "send_resource_violation(CPU wakes): error 0x10000004"],
+  "source": "user report in chat, 30/11 11:57 local; no photo yet"
+}

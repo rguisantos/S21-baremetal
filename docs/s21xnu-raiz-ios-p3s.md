@@ -143,3 +143,13 @@ artefato do manifesto; refaz-se só o pedaço ruim. No celular:
     for z in /sdcard/Download/iosroot-20H392-*.zip; do python3 -m zipfile -e "$z" /sdcard/Download/iosroot; done
     cd /sdcard/Download/iosroot && sha256sum -c PARTES.sha256
     cat iosroot.part? > iosroot.img.gz.enc && sha256sum iosroot.img.gz.enc   # = encrypted_sha256 do iosroot.json
+
+## Tela inicial do iOS 16.7.16 no S21 Ultra (30/11)
+
+Kit 6 (`fe34626a…`): raiz no fim da userdata, `/product` do DeviceTree do
+D22AP, `unentitled_ios_sim_launch=1`, `touch_ts=1`, `cpus=4`, `ufshs=1`,
+console ligado. Maçã ~1 min e tela de bloqueio ~2 min depois da troca; o
+toque chega (`SWEET HID: touch 0 down at …`) e deslizar para cima abre a
+**tela inicial** (Fotos, Ajustes). Android intacto. Caminho de cada kit em
+[aparelho-p3s-20261130-tela-inicial.json](references/aparelho-p3s-20261130-tela-inicial.json).
+Cada boot ainda é um primeiro boot (escritas só na RAM).
