@@ -4777,3 +4777,15 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   ufshs) levou ~25 min até a maçã e não passou dela. Próximos: kit com a
   interface sem console, escritas persistentes só dentro do trecho do iOS,
   GPU/Wi-Fi do projeto original.
+- **Ajustes de desempenho (30/11):** `--mali` (mali=1: GPU Mali-G78, DVFS das
+  CPUs com governador de carga, `sweetgpucomp=1`; o mkadt reserva
+  `gpu_scratch`), `--gui` sem `serial=3` (o kprintf desenhava pela tela via
+  console serial de framebuffer), `--extra-args`. No aparelho: kit 9 (`mali`,
+  log) roda e imprime `dvfs gov2`; kit 10 com 8 núcleos reinicia sozinho
+  depois do desbloqueio, com 4 núcleos fica estável e ainda lento (desenho
+  pela CPU). Teclas e MAX77705 iguais ao t2s (contrato r22): volume/power já
+  ligados por padrão (0125), Vol+ e Vol- por 3 s reinicia na recovery com o
+  log no pmsg; kit 12 = kit 11 (60 Hz, govboost, govturbo) + bateria só
+  leitura (`sweetbattery=2 sweetchg=0`). Escritas persistentes: o kernel S21
+  só tem a sobreposição em RAM na estratégia UFS (EROFS sem `ufsov`); exige
+  patch novo no fork.
