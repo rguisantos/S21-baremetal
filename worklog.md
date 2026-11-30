@@ -4825,3 +4825,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   SHA-256 por arquivo, só dentro da janela ufsmapw); `wifi/wifi_fw_write.py`
   grava o blob no bloco 54738960 a partir de /vendor/firmware/wifi (hashes
   fixados), 4 testes no CI.
+- **Firmware do Wi-Fi no trecho (30/11):** `wifi_fw_write.py` no aparelho:
+  blob de 395 blocos no bloco 54738960 (sta.bin 1528114 B, nvram 18005 B,
+  clm 57440 B), relido com SHA-256 ok. Kernel 0153 `382c27eb…` (run
+  46500319039). Kit 17 `8b3b5967…`: kit 15 + `sweetwifi=4
+  sweetwififw=54738960`.
