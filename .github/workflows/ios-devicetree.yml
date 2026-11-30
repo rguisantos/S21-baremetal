@@ -1,0 +1,58 @@
+name: DeviceTree D22AP (p3s)
+
+# Extrai o DeviceTree do iPhone X (D22AP) do IPSW 20H392 só por HTTP Range
+# (tools/remotezip.py do s21xnu), desembrulha o IM4P (tools/adt.py) e confere
+# que há o nó /product, que o mkadt copia para a ADT do p3s (identidade do
+# MobileGestalt; sem ele o SpringBoard morre procurando o asset
+# BoundingPathBitmap-1125x2436). É um arquivo da Apple: o artefato sai cifrado
+# com o secret IOS_ROOT_SENHA e expira em 3 dias.
+
+on:
+  workflow_dispatch:
+  # primeira execução antes de existir na main (o disparo manual exige a main)
+  push:
+    branches: [claude/raiz-ci-partes]
+    paths: [.github/workflows/ios-devicetree.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  devicetree:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IOS_ROOT_SENHA: ${{ secrets.IOS_ROOT_SENHA }}
+      S21XNU_COMMIT: a128f07b04987e60f5e13e2ce67b19ae009672cd
+      IPSW_URL: https://updates.cdn-apple.com/2025FallFCS/fullrestores/122-77006/1158E502-D76D-4226-AA06-ED5E30CD1111/iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw
+    steps:
+      - name: Senha do artefato
+        run: test "${#IOS_ROOT_SENHA}" -ge 12 || { echo "::error::secret IOS_ROOT_SENHA ausente"; exit 1; }
+      - name: Ferramentas
+        run: sudo apt-get update -q && sudo apt-get install -y -q lzfse
+      - name: s21xnu fixado
+        run: |
+          git init -q /tmp/s21xnu
+          git -C /tmp/s21xnu fetch -q --depth 1 https://github.com/jimmycarles9991-glitch/s21xnu "$S21XNU_COMMIT"
+          git -C /tmp/s21xnu checkout -q FETCH_HEAD
+      - name: DeviceTree
+        run: |
+          mkdir -p /tmp/dt /tmp/out
+          python3 /tmp/s21xnu/tools/remotezip.py "$IPSW_URL" DeviceTree.d22ap.im4p /tmp/dt
+          im4p=$(find /tmp/dt -name DeviceTree.d22ap.im4p)
+          python3 /tmp/s21xnu/tools/adt.py unwrap "$im4p" /tmp/d22ap.adt
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, "/tmp/s21xnu/tools")
+          import mkadt
+          props = mkadt.d22ap_product("/tmp/d22ap.adt")
+          assert props, "sem /product"
+          print("/product:", len(props), "propriedades:", ", ".join(k for k, _ in props))
+          PY
+          sha256sum /tmp/d22ap.adt | tee /tmp/out/d22ap.adt.sha256
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:IOS_ROOT_SENHA -in /tmp/d22ap.adt -out /tmp/out/d22ap.adt.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d22ap-devicetree-cifrado
+          path: /tmp/out/
+          retention-days: 3

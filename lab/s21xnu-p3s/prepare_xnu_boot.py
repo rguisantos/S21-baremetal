@@ -31,6 +31,7 @@ persistente do fork (0047) grava em first_block + nblocks sem passar pelo
 mapa, o que, com a raiz no fim da userdata, cairia no meio do f2fs.
 """
 import argparse
+import hashlib
 import json
 import struct
 import os
@@ -165,6 +166,10 @@ def roteiro(rep):
             "3. Raiz pelo mapa UFS (%d extents) com sobreposição em RAM: nada é" % rep["ufs_extents"],
             "   gravado no UFS; tudo some no reboot.",
         ]
+    if root and not rep.get("d22ap_adt_sha256"):
+        lines += ["   **Sem /product do D22AP:** o SpringBoard morre no asset BoundingPathBitmap."]
+    elif root:
+        lines += ["   /product do D22AP: DeviceTree `%s`." % rep["d22ap_adt_sha256"]]
     else:
         lines += ["3. Sem --filefrag: o kernel para procurando a raiz. Esse já é o marco."]
     if rep["sweetwifi"]:
@@ -207,7 +212,7 @@ def prepare(stock_boot, stock_vendor, shim, payload, kernel, lab_key_pem, out, e
     return report
 
 
-def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=None):
+def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=None, d22ap=None):
     """Shim, ADT e payload a partir do clone fixado + série do fork (usa o toolchain de verify_p3s_profile)."""
     vp.pinned_clone(s21xnu)
     tree = tmp / "s21xnu"
@@ -215,6 +220,17 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
     kit.need(len(FORK_SERIES) == 7, "série do fork incompleta: %d arquivos" % len(FORK_SERIES))
     for p in FORK_SERIES:
         subprocess.run(["patch", "-p1", "--batch", "-s", "-i", str(p)], cwd=tree, check=True)
+    # /product do DeviceTree real do D22AP (arquivo da Apple, fora do git): o
+    # mkadt copia para a ADT; sem ele o MobileGestalt não acha a identidade e o
+    # SpringBoard morre no asset BoundingPathBitmap-1125x2436 (p3s, 30/11)
+    d22ap_sha = None
+    if d22ap:
+        data = pathlib.Path(d22ap).read_bytes()
+        kit.need(len(data) > 1024 and b"product\0" in data, "%s não parece um DeviceTree com /product" % d22ap)
+        dst = tree / "research" / "ipsw-x" / "d22ap.adt"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(data)
+        d22ap_sha = hashlib.sha256(data).hexdigest()
     # 0004: trigger do DECON0 desmascarado antes do loader (a tela do XNU
     # depende disso) e reset do shim pelo PMU; observados no aparelho em 27/11
     subprocess.run(["patch", "-p1", "--batch", "-s", "-i", str(kit.PATCH4)], cwd=tree, check=True)
@@ -224,7 +240,8 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
     env = dict(os.environ)
     kit.need(not (filefrag and ios_root), "use --filefrag ou --ios-root, não os dois")
     with_root = bool(filefrag or ios_root)
-    extra = {"root": with_root, "ufs_extents": 0, "kernel_build": identify_kernel(kernel)}
+    extra = {"root": with_root, "ufs_extents": 0, "kernel_build": identify_kernel(kernel),
+             "d22ap_adt_sha256": d22ap_sha}
     if ios_root:
         ufsmap = tmp / "ufsmap.bin"
         ufsmap.write_bytes(ufsmap_from_ios_root(ios_root))
@@ -258,6 +275,7 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--filefrag")
     ap.add_argument("--ios-root", help="ios-root.json do aparelho (/cache/s21xnu), raiz no fim da userdata")
+    ap.add_argument("--d22ap-adt", help="DeviceTree do D22AP (workflow DeviceTree D22AP); dá o /product da ADT")
     ap.add_argument("--sweetwifi", type=int, default=0)
     ap.add_argument("--cpus", type=int, default=1)
     ap.add_argument("--lab-key", help="PEM RSA4096 (o mesmo da sonda); sem ele, gera um em OUT/lab-key.pem")
@@ -274,7 +292,7 @@ def main(argv=None):
             tmp = pathlib.Path(t)
             ios_root = json.loads(pathlib.Path(a.ios_root).read_text()) if a.ios_root else None
             shim, payload, kernel, extra = build_inputs(a.s21xnu, a.kernel, a.filefrag, a.cpus, a.sweetwifi, tmp,
-                                                        ios_root)
+                                                        ios_root, a.d22ap_adt)
             extra["vendor_boot_variant"] = variant
             key = pathlib.Path(a.lab_key) if a.lab_key else tmp / "lab-key.pem"
             if not a.lab_key:
