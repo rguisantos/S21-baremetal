@@ -122,7 +122,10 @@ def cmdline(cpus, sweetwifi, with_root, gui=False, ufshs=False):
         args += " sweetwifi=%d" % sweetwifi
     if gui:
         kit.need(with_root, "--gui só faz sentido com a raiz do iOS")
-        args += " " + GUI_ARGS
+        # o mudo do 0067 só cala o _cnputs; com serial=3 o kprintf continua
+        # desenhado pelo console "serial" de framebuffer (0003), por cima da
+        # interface (p3s, kit 7, 30/11): sem serial=3 nada é desenhado
+        args = args.replace(" serial=3", "") + " " + GUI_ARGS
     if ufshs:
         kit.need(with_root, "--ufshs só com a raiz do iOS")
         args += " " + UFSHS_ARGS

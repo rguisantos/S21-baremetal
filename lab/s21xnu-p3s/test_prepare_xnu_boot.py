@@ -67,6 +67,7 @@ class Rules(unittest.TestCase):
         self.assertLess(len(c.encode()), 607)
         self.assertIn("sweetwifi=3", xb.cmdline(1, 3, False))
         self.assertTrue(xb.cmdline(8, 0, True, gui=True).endswith(xb.ROOT_ARGS + " " + xb.GUI_ARGS))
+        self.assertNotIn("serial=3", xb.cmdline(8, 0, True, gui=True))
         with self.assertRaises(xb.kit.KitError):
             xb.cmdline(1, 0, False, gui=True)
         self.assertTrue(xb.cmdline(4, 0, True, gui=True, ufshs=True).endswith(" ufshs=1"))
