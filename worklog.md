@@ -4872,3 +4872,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   GrapheneOS-Archive `9863b63`) o "host ready" é 0x12345678 no DB1 0x144
   (sem DAR); o driver escrevia 1 no mailbox DAR 0xa24. Fork 0157. Build: run
   46658289370.
+- **Kit 22 (01/12):** host ready no DB1 0x144 escrito, mas continua `0
+  frames received` depois de associar; o AP derruba (link down, motivo 1) e
+  o iOS diz "senha incorreta". Fork 0158: buffers de recepção pós
+  `rxbufpost_sz` (como `dhd_sync_with_dongle()`), alocados com 4096. Build:
+  run 46665966423.
