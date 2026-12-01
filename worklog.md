@@ -4889,3 +4889,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   e perde os beacons e o EAPOL do AP. Fork 0160: `WLC_SET_PM 0` (PM_OFF) no
   BCM4389 depois do `WLC_UP` + contadores lidos como xtlv. Build: run
   46728156396.
+- **Kit 25 (01/12):** `WLC_SET_PM 0` aplicado, mesma perda de beacon. Os
+  contadores agora leem: `rxframe 0 rxerror 34624 rxnobuf 34624` — o rádio
+  recebe, mas descarta tudo por falta de buffer, embora o firmware tenha lido
+  os 256 buffers postados. A diferença que sobra em relação ao
+  `dhd_prot_rxbuf_post()` é o epoch (`seqnum % 253` a partir de 254). Fork
+  0161. Build: run 46736850441.
