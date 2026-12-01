@@ -4895,3 +4895,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   os 256 buffers postados. A diferença que sobra em relação ao
   `dhd_prot_rxbuf_post()` é o epoch (`seqnum % 253` a partir de 254). Fork
   0161. Build: run 46736850441.
+- **Organização do repositório (01/12):** README da raiz reescrito para o
+  estado atual (iOS 16.7.16 no p3s: tabela por área, como funciona,
+  requisitos, começo, estrutura, CI, créditos, aviso); o README antigo foi
+  arquivado em `docs/archive/README-historico-ate-20261201.md`. Índice
+  `docs/README.md` e `lab/s21xnu-p3s/README.md` ganharam a seção do caminho
+  atual. Evidências por área em `docs/references/tracker-s21u-20261201.md`.

@@ -1,4 +1,24 @@
-# Perfil p3s para o s21xnu
+# Kit do iOS no Galaxy S21 Ultra (p3s)
+
+Ferramentas que montam e trocam o boot do iOS 16.7.16 no SM-G998B. Visão
+geral e estado em [`README.md`](../../README.md) da raiz.
+
+| Arquivo | Função |
+|---------|--------|
+| `prepare_xnu_boot.py` | Monta o `boot.img` do XNU (kernel do fork, DeviceTree D22AP, argumentos de boot, AVB de laboratório) |
+| `prepare_first_boot.py` | Kit da sonda (primeiro boot, mostra o handoff na tela) |
+| `dualboot/s21-troca.sh` | Prepara, testa e volta entre Android e iOS (Termux root ou recovery) |
+| `dualboot/s21xnu-switch.sh` | Troca de baixo nível da partição BOOT |
+| `dualboot/s21-log.sh` | Salva o log do XNU (pstore) em `/cache/s21xnu` |
+| `storage/f2fs_shrink_userdata.py` | Encolhe o f2fs da userdata para liberar o trecho do iOS |
+| `storage/ci_ios_root.sh`, `ipsw_members.py` | Raiz do iOS a partir do IPSW (usado pelo CI) |
+| `storage/ios_root_write.py` | Grava e confere a raiz no fim da userdata |
+| `wifi/wifi_fw_write.py` | Grava o blob de firmware do Wi-Fi no trecho do iOS |
+| `tracker/iosonand-s21u.sh` | Registra o port no tracker iOSOnAnd (roda na máquina do usuário) |
+
+Os testes (`test_*.py`) rodam no workflow `baseline.yml`.
+
+## Perfil p3s para o s21xnu (registro da primeira etapa)
 
 **Atalho:** `python3 lab/s21xnu-p3s/prepare_first_boot.py --stock-dir AP_HZC2/
 --s21xnu s21xnu/ --out kit-sonda/` gera o kit completo da sonda (boot.img
