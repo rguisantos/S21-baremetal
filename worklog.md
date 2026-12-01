@@ -4851,3 +4851,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `sh /cache/s21xnu/s21-log.sh volta` guarda `xnu-log-N.txt` em /cache (sem
   bytes nulos), resume PASS/FAIL/trap, avisa se não for log do iOS e volta ao
   Android; no Android copia para Download. 4 testes (dash e bash) no CI.
+- **Kit 19 (30/11), Wi-Fi escaneia:** kernel 0155 `f83ce61c…`, kit
+  `34f324a2…`. Sem phase mismatch; ioctls respondem (versão 20.80.87.4, MAC
+  f4:02:28:18:be:19, CLM do blob ok, `WLC_UP: 0`), en0 criado e `W5 PASS:
+  escan done (0), 6 networks heard` (2,4 e 5 GHz). O wifid pede
+  CARD_CAPABILITIES (respondido), 96 e 97 (recusados, igual ao S20) e para;
+  falta confirmar o que Ajustes > Wi-Fi mostrou. Log via `s21-log.sh`.
