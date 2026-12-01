@@ -4911,3 +4911,18 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   adicionado em `.claude/skills/iosonand-tracker/` (`.gitignore` libera só
   esse caminho). Seção do AGENTS.md fica para quando o slug do aparelho
   estiver confirmado no tracker.
+
+- 2026-12-01 — Kit 26 (0161, epoch H2D): sem mudança. Associa (flow ring 2
+  criado), mas `rxframe 0 rxerror 22528 rxnobuf 22528 txfail 88`, o firmware
+  leu os 256 buffers postados e não escreveu nenhuma conclusão de recepção;
+  queda por perda de beacon (reason 1). Achado no layout `pciedev_shared_t`
+  (bcmdhd, versão 6/7): os offsets 64..75 são `host_scb_addr`/`host_scb_size`,
+  e o driver ainda escrevia ali o buffer de ring update da versão 5 do
+  brcmfmac. Fork 0162 (`3a1fdf1`): lê e registra `flags2`/`host_scb_size`,
+  não escreve mais o buffer de ring update na versão >= 6 e entrega a memória
+  de host scb com HOSTCAP_HSCB quando o firmware pede (hipótese, a confirmar
+  no kit 27). Build xnu run 46752941188.
+- 2026-12-01 — Tracker: `conferir` falhou porque comandos colados juntos
+  entraram como chave; o script agora aceita só `ion_...` sem espaços e para
+  sem mostrar o valor. `registrar` usa o nome do catálogo do tracker
+  ("Galaxy S21 Ultra 5G", codinome p3s).

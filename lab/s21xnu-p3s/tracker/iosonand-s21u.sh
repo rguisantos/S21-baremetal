@@ -28,6 +28,14 @@ if [ -z "${TRACKER_TOKEN:-}" ]; then
 	printf 'TRACKER_TOKEN (não aparece na tela): '
 	stty -echo 2>/dev/null; read -r TRACKER_TOKEN; stty echo 2>/dev/null; echo
 fi
+# só a chave: sem CR/espaços; se vier outra coisa colada junto, para sem mostrar o valor
+TRACKER_TOKEN=$(printf '%s' "$TRACKER_TOKEN" | tr -d '\r\n\t ')
+case "$TRACKER_TOKEN" in
+ion_*) ;;
+*) die "a chave tem de começar com ion_ (cole só a chave, e rode um comando por vez)" ;;
+esac
+printf '%s' "$TRACKER_TOKEN" | grep -Eq '^ion_[A-Za-z0-9_-]{16,}$' ||
+	die "a chave tem caracteres a mais (cole só a chave, e rode um comando por vez)"
 export TRACKER_TOKEN
 cli() { node "$CLI_JS" "$@"; }
 
@@ -57,7 +65,7 @@ conferir)
 	cli catalog "Galaxy S21 Ultra"
 	;;
 registrar)
-	cli repo-add "$REPO_KIT" --new-device "Galaxy S21 Ultra" --model p3s --soc "Exynos 2100"
+	cli repo-add "$REPO_KIT" --new-device "Galaxy S21 Ultra 5G" --model p3s --soc "Exynos 2100"   # nome do catálogo do tracker
 	;;
 estados)
 	dev=${2:-}
