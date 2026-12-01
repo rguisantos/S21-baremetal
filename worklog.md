@@ -4857,3 +4857,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   escan done (0), 6 networks heard` (2,4 e 5 GHz). O wifid pede
   CARD_CAPABILITIES (respondido), 96 e 97 (recusados, igual ao S20) e para;
   falta confirmar o que Ajustes > Wi-Fi mostrou. Log via `s21-log.sh`.
+- **Kits 20 (30/11):** `sweetsample=wifid,Preferences` rodou ~4 min sem
+  nenhuma linha `SMP` no pmsg: o log legível do p3s é só o anel do
+  `sweet_mali_log_str` (o trecho repetido no fim é o replay das linhas
+  guardadas antes do reboot para a recovery). Ajustes > Wi-Fi não abre; o
+  wifid para depois dos pedidos 96/97. Fork 0156 (`sampler`/`IOK` no pmsg,
+  com x16 = número da syscall bloqueada). Build: run 46553400325.
