@@ -4877,3 +4877,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   o iOS diz "senha incorreta". Fork 0158: buffers de recepção pós
   `rxbufpost_sz` (como `dhd_sync_with_dongle()`), alocados com 4096. Build:
   run 46665966423.
+- **Kit 23 (01/12):** firmware pede `rxbufpost_sz` 1920 e recebe 256
+  buffers desse tamanho, mas continua sem nenhum quadro recebido depois de
+  associar. Layouts de anel, tamanhos rev7, índices DMA e host_cap conferidos
+  com o bcmdhd do BCM4389. Fork 0159: diagnóstico de recepção (índices em
+  TCM, 1º item de rx completion, contadores WLC) quando o handshake falha.
+  Build: run 46692514847.
