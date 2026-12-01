@@ -4845,3 +4845,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   firmware: `Phase mismatch ... Expected:0x80 received:0x00`. 0155 no fork
   (`e72b0d5`): bit de fase H2D como o bcmdhd + `HOSTCAP_H2D_VALID_PHASE`.
   Build: run 46531444752.
+- **`s21-log.sh` (30/11):** o log do kit 19 se perdeu (o pstore foi
+  sobrescrito pela Fox/Android antes da cópia, e o `>` fora do `su` deu
+  permissão negada). Script novo em `dualboot/`: na primeira parada da Fox,
+  `sh /cache/s21xnu/s21-log.sh volta` guarda `xnu-log-N.txt` em /cache (sem
+  bytes nulos), resume PASS/FAIL/trap, avisa se não for log do iOS e volta ao
+  Android; no Android copia para Download. 4 testes (dash e bash) no CI.
