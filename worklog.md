@@ -4863,3 +4863,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   guardadas antes do reboot para a recovery). Ajustes > Wi-Fi não abre; o
   wifid para depois dos pedidos 96/97. Fork 0156 (`sampler`/`IOK` no pmsg,
   com x16 = número da syscall bloqueada). Build: run 46553400325.
+- **Kit 21 (01/12), Ajustes > Wi-Fi abre e lista redes:** kernel 0156
+  `e7f1c75c…`, kit `738f0e85…`. O wifid seguiu (scans periódicos, resultados
+  respondidos). Join WPA2: associa (link up, eventos AUTH/LINK/ASSOC/JOIN
+  status 0), mas `0 frames received; rx complete ring device w 0`: o
+  firmware pegou os 256 buffers de recepção e nunca devolveu um quadro, então
+  o handshake de 4 vias expira (60). No bcmdhd do BCM4389 (Pixel 6,
+  GrapheneOS-Archive `9863b63`) o "host ready" é 0x12345678 no DB1 0x144
+  (sem DAR); o driver escrevia 1 no mailbox DAR 0xa24. Fork 0157. Build: run
+  46658289370.
