@@ -1,0 +1,17 @@
+{
+  "schema": "s21xnu-device-observation/1",
+  "date": "2026-11-30",
+  "source": "kit 12 (f3862855…), log read in Fox from /sys/fs/pstore/pmsg-ramoops-0 after Vol+ and Vol- for 3 s (0125 keyrec); pasted by the user",
+  "observed": {
+    "gpu": "gpu 92020010 shaders 00ee0cee (Mali-G78 MP14); selftest OK THE GPU WROTE IT; SweetMali registered",
+    "dvfs": "before: cl0 1066 cl1 1040 cl2 1040 MHz, g3d 130; set: dsu 1586, cl0 1794, cl1 2080, cl2 2288, g3d 858 MHz; gov2 load governor on; swdog resets to recovery after 90 s without heartbeat",
+    "thermal_cap": "chg: temp 53.2 C thermal level 0 -> 3 -> dvfs thermal: clocks capped low (sources 1); gov2 stays at cl0 1066 cl1 1040 cl2 1040 g3d 130 MHz CAP for the whole session",
+    "fg_temp": "temp 532 constant all session: 0123 says FG TEMP is not live under iOS (Android's driver writes it), so the cap comes from the last value Android/Fox wrote",
+    "soc_tmu": "big/mid/little/g3d 66..79 C; chg: SoC 75 C charge cap 100 mA (not applied: sweetchg=0)",
+    "battery": "soc 62.0% -> 59.3%, chgin 1, ios battery charging 1/0 follows the cable",
+    "touch": "device ID 53 45 37 92 00, TSPOLL 8000 us; keys: touch events, vol+/vol- seen",
+    "display": "fb present ... layers gpu 0 cpu 1: with sweetfb_scale=1 (0148) every frame is scaled on the CPU (the Mali blit is 1:1 only); kernel_task 93-101% in cputop",
+    "noise": "widget/poster extension check-in timeouts; AegirPoster NSInvalidArgumentException loop; fb scaler w30r format not handled (SpringBoard)"
+  },
+  "reading": "Slowness = clocks held at ~1 GHz by a stale battery temperature + full-frame CPU scaling at 60 Hz. Next: letterbox (sweetfb_scale=0) so the Mali blit copies 1:1, and boot cool (Android rewrites FG TEMP)."
+}

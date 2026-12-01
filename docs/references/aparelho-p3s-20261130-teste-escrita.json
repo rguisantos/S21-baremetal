@@ -1,0 +1,15 @@
+{
+  "schema": "s21xnu-device-observation/1",
+  "date": "2026-11-30",
+  "kernel": {"sha256": "f70a146a4b1332460cc4095eb64ebaa3f3692c905ae241c0562ea642dd194800", "fork_branch": "claude/p3s-ufs-mapped-writes", "run": 46466961113, "patch": "0152-s21-p3s-ufs-mapped-writes"},
+  "kit": {"n": 14, "boot_sha256": "f9591335e6ab3cf61050fa44de6554f6e0fda1472a80bd068d29bc4d1f94f423",
+          "args": "ufsmapw_test=54738952 ufsmapw_lo=50544640 ufsmapw_hi=58933232 (no ufsov, no ufsmapw=1)"},
+  "before": "dd of block 54738952 from Fox: zeros",
+  "after": {
+    "block_54738952": "4096 bytes, starts with S21XNU-MAPW-TEST, bytes 24..4095 = (i*7+1)&255 (True)",
+    "block_54738951": "all zeros",
+    "block_54738953": "all zeros"
+  },
+  "note": "the SWEET UFS lines are not in pmsg (the ramoops mirror starts later in boot); iOS did not reach the UI in this mode (root read-only), as expected",
+  "reading": "WRITE(10) through the new path writes the right data to the right block, direction and LBA correct, neighbours untouched."
+}

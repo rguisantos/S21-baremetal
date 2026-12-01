@@ -1,4 +1,5 @@
 skills/
+!.claude/skills/
 node_modules/
 *.log
 *.exc
@@ -12,3 +13,6 @@ download/
 scripts/toolchain/
 
 __pycache__/
+.env.*
+cli.mjs
+TRACKER_QUEUE.md

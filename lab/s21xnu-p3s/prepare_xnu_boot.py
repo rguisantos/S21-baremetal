@@ -31,6 +31,7 @@ persistente do fork (0047) grava em first_block + nblocks sem passar pelo
 mapa, o que, com a raiz no fim da userdata, cairia no meio do f2fs.
 """
 import argparse
+import hashlib
 import json
 import struct
 import os
@@ -59,8 +60,14 @@ MACHO_MAGIC = b"\xcf\xfa\xed\xfe"
 # no binário, então só esta tabela diz se o kernel tem a correção do HID
 KERNELS = HERE.parent.parent / "docs" / "references" / "s21xnu-fork-kernels.json"
 UFS_MAP_MAX = 8192                      # "SWEET UFS: extent cap 8192"
-BASE_ARGS = "-v debug=0xc serial=3 keepsyms=1 sweetfb_scale=1 touch_panel_w=1440 touch_panel_h=3200"
-ROOT_ARGS = "rd=ufsroot0 ufsroot=userdata ufsov=1 ufsovmb=1024 rootrw=1"
+# touch_ts=1: liga o driver de toque sec_ts (0094); sem ele o SweetHIDTouch abre
+# mas nunca recebe toques (p3s, 30/11). Pinos, endereço 0x48 e LDOs do p3s
+# iguais aos do t2s (docs/references/s21xnu-board-contract-p3s-t2s-r22-20261127.json)
+BASE_ARGS = "-v debug=0xc serial=3 keepsyms=1 sweetfb_scale=1 touch_ts=1 touch_panel_w=1440 touch_panel_h=3200"
+# unentitled_ios_sim_launch=1: o kernel do fork é XNU_TARGET_OS_OSX e recusa
+# binários de plataforma iOS (launchd morto com CS_KILLED, namespace 9 code
+# 0xe) sem esse tunable; NOTES.md do s21xnu, boot 0029u, e no p3s em 29/11
+ROOT_ARGS = "rd=ufsroot0 ufsroot=userdata ufsov=1 ufsovmb=1024 rootrw=1 unentitled_ios_sim_launch=1"
 SU_OV_MAXBLOCKS = 1 << 24               # 0084: a sobreposição em RAM cobre até 64 GiB
 IOS_ROOT_RESERVE = 16                   # storage/ios_root_write.py: fim da partição (length=-20480)
 
@@ -94,7 +101,33 @@ def check_kernel(data):
     kit.need(not missing, "kernel sem os patches do p3s: falta %s" % ", ".join(missing))
 
 
-def cmdline(cpus, sweetwifi, with_root):
+# Interface do iOS sem o console por cima, 30 Hz e sem o amostrador de
+# processos (linhas "SMP --- sample N"), como o boot0105.sh do projeto
+# original na tela inicial do S21+; os panics deixam de aparecer na tela
+GUI_ARGS = "sweetfb_noconsole=1 sweetfb_hz=30 sweetsample=-"
+# 0083: UFS em HS-G4 (o boot0105.sh do original usa); só troca o modo do link,
+# a leitura de teste é do primeiro bloco da partição
+UFSHS_ARGS = "ufshs=1"
+
+
+def mapw_args(rec, mode):
+    """Argumentos do 0152 (fork): escritas pelo mapa dentro do trecho do iOS.
+
+    mode "teste": só grava, relê e compara um bloco do trecho fora da imagem
+    (start + blocos + 8); mode "ligado": a raiz passa a gravar no disco (sem a
+    sobreposição em RAM). Janela [início do trecho, fim da partição - reserva)."""
+    kit.need(mode in ("teste", "ligado"), "modo de escrita inválido: %s" % mode)
+    ufsmap_from_ios_root(rec)                      # mesmas travas do mapa
+    lo = rec["tail_start_block"]
+    hi = rec["partition_blocks"] - IOS_ROOT_RESERVE
+    test = lo + rec["blocks"] + 8
+    kit.need(lo + rec["blocks"] <= hi and test < hi, "a imagem não deixa bloco livre para o teste")
+    if mode == "teste":
+        return "ufsmapw_test=%d ufsmapw_lo=%d ufsmapw_hi=%d" % (test, lo, hi)
+    return "ufsmapw=1 ufsmapw_lo=%d ufsmapw_hi=%d ufsmapw_test=%d" % (lo, hi, test)
+
+
+def cmdline(cpus, sweetwifi, with_root, gui=False, ufshs=False):
     kit.need(1 <= cpus <= 8, "--cpus fora de 1..8")
     kit.need(0 <= sweetwifi <= 4, "--sweetwifi fora de 0..4")
     kit.need(not (sweetwifi >= 4 and not with_root),
@@ -104,6 +137,15 @@ def cmdline(cpus, sweetwifi, with_root):
         args += " " + ROOT_ARGS
     if sweetwifi:
         args += " sweetwifi=%d" % sweetwifi
+    if gui:
+        kit.need(with_root, "--gui só faz sentido com a raiz do iOS")
+        # o mudo do 0067 só cala o _cnputs; com serial=3 o kprintf continua
+        # desenhado pelo console "serial" de framebuffer (0003), por cima da
+        # interface (p3s, kit 7, 30/11): sem serial=3 nada é desenhado
+        args = args.replace(" serial=3", "") + " " + GUI_ARGS
+    if ufshs:
+        kit.need(with_root, "--ufshs só com a raiz do iOS")
+        args += " " + UFSHS_ARGS
     kit.need("ufsrw" not in args, "ufsrw na linha de comando (gravaria no UFS)")
     kit.need(not with_root or "ufsov=1" in args, "raiz sem a sobreposição em RAM (ufsov=1)")
     return args
@@ -162,6 +204,10 @@ def roteiro(rep):
             "3. Raiz pelo mapa UFS (%d extents) com sobreposição em RAM: nada é" % rep["ufs_extents"],
             "   gravado no UFS; tudo some no reboot.",
         ]
+    if root and not rep.get("d22ap_adt_sha256"):
+        lines += ["   **Sem /product do D22AP:** o SpringBoard morre no asset BoundingPathBitmap."]
+    elif root:
+        lines += ["   /product do D22AP: DeviceTree `%s`." % rep["d22ap_adt_sha256"]]
     else:
         lines += ["3. Sem --filefrag: o kernel para procurando a raiz. Esse já é o marco."]
     if rep["sweetwifi"]:
@@ -204,7 +250,8 @@ def prepare(stock_boot, stock_vendor, shim, payload, kernel, lab_key_pem, out, e
     return report
 
 
-def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=None):
+def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=None, d22ap=None, gui=False,
+                 ufshs=False, mali=False, extra_args="", mapw=None):
     """Shim, ADT e payload a partir do clone fixado + série do fork (usa o toolchain de verify_p3s_profile)."""
     vp.pinned_clone(s21xnu)
     tree = tmp / "s21xnu"
@@ -212,6 +259,17 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
     kit.need(len(FORK_SERIES) == 7, "série do fork incompleta: %d arquivos" % len(FORK_SERIES))
     for p in FORK_SERIES:
         subprocess.run(["patch", "-p1", "--batch", "-s", "-i", str(p)], cwd=tree, check=True)
+    # /product do DeviceTree real do D22AP (arquivo da Apple, fora do git): o
+    # mkadt copia para a ADT; sem ele o MobileGestalt não acha a identidade e o
+    # SpringBoard morre no asset BoundingPathBitmap-1125x2436 (p3s, 30/11)
+    d22ap_sha = None
+    if d22ap:
+        data = pathlib.Path(d22ap).read_bytes()
+        kit.need(len(data) > 1024 and b"product\0" in data, "%s não parece um DeviceTree com /product" % d22ap)
+        dst = tree / "research" / "ipsw-x" / "d22ap.adt"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(data)
+        d22ap_sha = hashlib.sha256(data).hexdigest()
     # 0004: trigger do DECON0 desmascarado antes do loader (a tela do XNU
     # depende disso) e reset do shim pelo PMU; observados no aparelho em 27/11
     subprocess.run(["patch", "-p1", "--batch", "-s", "-i", str(kit.PATCH4)], cwd=tree, check=True)
@@ -221,7 +279,8 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
     env = dict(os.environ)
     kit.need(not (filefrag and ios_root), "use --filefrag ou --ios-root, não os dois")
     with_root = bool(filefrag or ios_root)
-    extra = {"root": with_root, "ufs_extents": 0, "kernel_build": identify_kernel(kernel)}
+    extra = {"root": with_root, "ufs_extents": 0, "kernel_build": identify_kernel(kernel),
+             "d22ap_adt_sha256": d22ap_sha}
     if ios_root:
         ufsmap = tmp / "ufsmap.bin"
         ufsmap.write_bytes(ufsmap_from_ios_root(ios_root))
@@ -237,10 +296,33 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
         kit.need(0 < n <= UFS_MAP_MAX, "mapa UFS com %d extents (o kernel aceita até %d)" % (n, UFS_MAP_MAX))
         extra["ufs_extents"] = n
         env["UFSMAP"] = str(ufsmap)
-    args = cmdline(cpus, sweetwifi, with_root)
+    args = cmdline(cpus, sweetwifi, with_root, gui, ufshs)
+    if mapw:
+        # 0152 do fork: sem ufsov, com a janela do trecho; só com --ios-root
+        kit.need(bool(ios_root), "--escrita precisa de --ios-root")
+        kit.need(" ufsov=1 ufsovmb=1024" in args, "linha de comando sem a sobreposição para trocar")
+        args = args.replace(" ufsov=1 ufsovmb=1024", " " + mapw_args(ios_root, mapw))
+        extra["mapw"] = mapw
     adt, payload = tmp / "adt.bin", tmp / "payload.bin"
-    subprocess.run([sys.executable, "tools/mkadt.py", str(adt), "--board=p3s", "--highmem"], cwd=tree, env=env,
-                   check=True, stderr=subprocess.DEVNULL)
+    adt_cmd = [sys.executable, "tools/mkadt.py", str(adt), "--board=p3s", "--highmem"]
+    if mali:
+        # Mali-G78 do original (0111/0120/0121): mali=1 liga a GPU e o DVFS das
+        # CPUs (clusters a 1794/2080/2288 MHz) com o governador de carga;
+        # sweetgpucomp=1 copia as camadas para o painel pela GPU. O mkadt tira
+        # 2 MiB do topo da RAM para a GPU e diz o endereço (gpu_scratch=)
+        kit.need(with_root, "--mali só com a raiz do iOS")
+        adt_cmd.append("--gpu-scratch")
+    r = subprocess.run(adt_cmd, cwd=tree, env=env, check=True, capture_output=True, text=True)
+    if mali:
+        found = [w for w in r.stderr.split() if w.startswith("gpu_scratch=0x")]
+        kit.need(len(found) == 1, "mkadt não informou o gpu_scratch")
+        args += " mali=1 %s sweetgpucomp=1" % found[0]
+    if extra_args:
+        # ajustes de teste (governador, Hz); substituem o mesmo argumento já presente
+        bad = [w for w in extra_args.split() if w.split("=")[0] in ("ufsrw", "ufsroot", "rd", "ufsov", "sweetlog")]
+        kit.need(not bad, "argumentos proibidos em --extra-args: %s" % bad)
+        keys = {w.split("=")[0] for w in extra_args.split()}
+        args = " ".join(w for w in args.split() if w.split("=")[0] not in keys) + " " + " ".join(extra_args.split())
     subprocess.run([sys.executable, "tools/mkpayload.py", str(pathlib.Path(kernel_path).resolve()), str(adt),
                     str(payload), "--cmdline", args], cwd=tree, check=True, stdout=subprocess.DEVNULL)
     extra.update(cmdline=args, sweetwifi=sweetwifi, cpus=cpus, adt_sha256=kit.sha(adt.read_bytes()))
@@ -255,6 +337,13 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--filefrag")
     ap.add_argument("--ios-root", help="ios-root.json do aparelho (/cache/s21xnu), raiz no fim da userdata")
+    ap.add_argument("--ufshs", action="store_true", help="UFS em HS-G4 (ufshs=1)")
+    ap.add_argument("--escrita", choices=("teste", "ligado"),
+                    help="0152: teste de escrita num bloco fora da imagem, ou raiz gravando no disco")
+    ap.add_argument("--extra-args", default="", help="argumentos de boot a mais (sem ufsrw/ufsov/rd/ufsroot/sweetlog)")
+    ap.add_argument("--mali", action="store_true", help="GPU Mali, DVFS das CPUs e cópia pela GPU (mali=1 ...)")
+    ap.add_argument("--gui", action="store_true", help="sem console sobre a interface (sweetfb_noconsole=1 ...)")
+    ap.add_argument("--d22ap-adt", help="DeviceTree do D22AP (workflow DeviceTree D22AP); dá o /product da ADT")
     ap.add_argument("--sweetwifi", type=int, default=0)
     ap.add_argument("--cpus", type=int, default=1)
     ap.add_argument("--lab-key", help="PEM RSA4096 (o mesmo da sonda); sem ele, gera um em OUT/lab-key.pem")
@@ -271,7 +360,8 @@ def main(argv=None):
             tmp = pathlib.Path(t)
             ios_root = json.loads(pathlib.Path(a.ios_root).read_text()) if a.ios_root else None
             shim, payload, kernel, extra = build_inputs(a.s21xnu, a.kernel, a.filefrag, a.cpus, a.sweetwifi, tmp,
-                                                        ios_root)
+                                                        ios_root, a.d22ap_adt, a.gui, a.ufshs, a.mali, a.extra_args,
+                                                        a.escrita)
             extra["vendor_boot_variant"] = variant
             key = pathlib.Path(a.lab_key) if a.lab_key else tmp / "lab-key.pem"
             if not a.lab_key:

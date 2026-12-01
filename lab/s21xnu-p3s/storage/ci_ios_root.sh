@@ -15,8 +15,9 @@
 #    sweet-root-tweaks.py, s21-setup-skip.py, s21-root-fixes.py (fuso
 #    America/Campo_Grande no lugar de Asia/Seoul); fsck;
 # 4. grava em OUTDIR só a imagem comprimida e CIFRADA (gzip | openssl
-#    aes-256-cbc, pbkdf2 200000), mais um manifesto com os hashes. A imagem
-#    tem software da Apple: o artefato nunca sai em claro.
+#    aes-256-cbc, pbkdf2 200000), em pedaços de 1000 MiB (iosroot.partN, com
+#    PARTES.sha256), mais um manifesto com os hashes. A imagem tem software
+#    da Apple: o artefato nunca sai em claro.
 set -euo pipefail
 
 [[ $# -ge 3 ]] || { sed -n '2,20p' "$0"; exit 2; }
@@ -73,9 +74,30 @@ sudo python3 "$s21xnu/tools/sweet-root-tweaks.py" "$mnt"
 sudo python3 "$s21xnu/tools/s21-setup-skip.py" "$mnt"
 sudo python3 "$s21xnu/tools/s21-root-fixes.py" "$mnt"
 tz=$mnt/private/var/db/timezone/localtime
-if sudo test -e "$mnt$TZ_WANT" && sudo test -L "$tz"; then
+# /var é um link absoluto (/private/var) dentro da imagem: resolve os links
+# a partir da raiz montada, não do runner
+if sudo python3 - "$mnt" "$TZ_WANT" <<'PY'
+import os, sys
+root, path = sys.argv[1], sys.argv[2]
+parts, cur, hops = path.strip("/").split("/"), root, 0
+while parts:
+    nxt = os.path.join(cur, parts.pop(0))
+    if os.path.islink(nxt):
+        hops += 1
+        if hops > 40:
+            sys.exit(1)
+        t = os.readlink(nxt)
+        parts = t.strip("/").split("/") + parts
+        cur = root if t.startswith("/") else cur
+        continue
+    cur = nxt
+sys.exit(0 if os.path.isfile(cur) else 1)
+PY
+then
 	sudo ln -sfn "$TZ_WANT" "$tz"
 	echo "fuso -> $TZ_WANT"
+else
+	echo "aviso: $TZ_WANT não existe na imagem; fuso mantido"
 fi
 sudo df -h "$mnt"
 sudo umount "$mnt"
@@ -89,6 +111,12 @@ raw_bytes=$(stat -c %s "$img")
 gzip -1 -c "$img" | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:IOS_ROOT_SENHA -out "$out/iosroot.img.gz.enc"
 rm -f "$img"
 enc_sha=$(sha256sum "$out/iosroot.img.gz.enc" | cut -d' ' -f1)
+# pedaços de 1000 MiB, cada um num artefato: um download corrompido no
+# celular se refaz só naquele pedaço (29/11: o zip inteiro de 6,2 GB chegou
+# com o tamanho certo e o hash errado)
+(cd "$out" && split -b 1000M -d -a 1 iosroot.img.gz.enc iosroot.part && rm iosroot.img.gz.enc &&
+	sha256sum iosroot.part* > PARTES.sha256 && cat PARTES.sha256)
+nparts=$(ls "$out"/iosroot.part* | wc -l)
 cat > "$out/iosroot.json" <<EOF
 {
   "ipsw": "iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw",
@@ -98,6 +126,7 @@ cat > "$out/iosroot.json" <<EOF
   "image_sha256": "$raw_sha",
   "encrypted_file": "iosroot.img.gz.enc",
   "encrypted_sha256": "$enc_sha",
+  "parts": $nparts,
   "cipher": "openssl enc -aes-256-cbc -pbkdf2 -iter 200000 (gzip -1 dentro)"
 }
 EOF

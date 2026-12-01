@@ -54,12 +54,15 @@ jobs:
         run: python3 lab/s21xnu-p3s/dualboot/test_s21xnu_switch.py
       - name: Check s21-troca.sh menu (everything in /cache, dash and bash)
         run: python3 lab/s21xnu-p3s/dualboot/test_s21_troca.py
+      - name: Check s21-log.sh (pstore log to /cache, dash and bash)
+        run: python3 lab/s21xnu-p3s/dualboot/test_s21_log.py
       - name: Check userdata shrink plan and f2fs probe (numbers from the device)
         run: |
           python3 lab/s21xnu-p3s/storage/test_f2fs_resize_probe.py
           python3 lab/s21xnu-p3s/storage/test_f2fs_shrink_userdata.py
           python3 lab/s21xnu-p3s/storage/test_ios_root_write.py
           python3 lab/s21xnu-p3s/storage/test_ipsw_members.py
+          python3 lab/s21xnu-p3s/wifi/test_wifi_fw_write.py
           bash -n lab/s21xnu-p3s/storage/ci_ios_root.sh
       - name: Fetch pinned s21xnu and run p3s profile and LK handoff in QEMU
         run: |

@@ -4744,3 +4744,185 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   compilado, `mkiosroot.sh` e ajustes do projeto original, saída cifrada com
   o secret `IOS_ROOT_SENHA` (repo público; artefato de 3 dias). Ainda não
   rodou: precisa do merge na main e do secret.
+- **Primeiro run da raiz no CI (29/11):** run `46322501350` ok em ~10 min
+  (raiz 16 GiB, 12 GiB usados, fsck limpo, crua `d3829f36…`). Zip de 6,2 GB
+  corrompido no download do celular (tamanho certo, hash errado). Correção:
+  pedaços de 1000 MiB em artefatos separados com `PARTES.sha256`; fuso
+  resolvido dentro da imagem.
+- **Raiz do iOS montada no aparelho (29/11):** run `46327791575` em 6 pedaços
+  (um corrompido no download do navegador, refeito pelo curl), decifrado e
+  gravado (214 s, releitura e `--conferir` ok). Kit `7518bafb…`: `hfs: mounted
+  iOSRoot`, `/sbin/launchd` carregado e morto com CS_KILLED (namespace 9 code
+  0xe), como no boot 0029u do projeto original. `ROOT_ARGS` ganha
+  `unentitled_ios_sim_launch=1`; kit 2 `7f764678…`.
+- **Kit 2 no aparelho (30/11):** launchd, backboardd, SpringBoard e dezenas de
+  serviços sobem; maçã na tela; toque aberto (`SweetHIDTouch`). SpringBoard
+  morre em laço: `Failed to load bounding path bitmap … BoundingPathBitmap-
+  1125x2436` com `IODeviceTree:/product -> none`. O projeto original copia o
+  /product do DeviceTree real do D22AP (0059). Workflow `ios-devicetree.yml`
+  (run 46408776928) extraiu o DeviceTree por HTTP Range (61 propriedades em
+  /product), cifrado; `prepare_xnu_boot.py --d22ap-adt`. Kit 3 `1dd3ae38…`
+  (DeviceTree `9e670987…`, só na sessão, fora do git).
+- **Tela de bloqueio do iOS no S21 Ultra (30/11):** kit 3 (`1dd3ae38…`, com o
+  /product do D22AP) subiu até a tela de bloqueio (data, hora e botão da
+  câmera), relatado pelo usuário; lento com 1 núcleo, console por cima, laços
+  conhecidos de `bluetoothd`/`nanotimekitcompaniond` sem hardware e o
+  amostrador (`SMP --- sample N`). `prepare_xnu_boot.py --gui` (console
+  mudo, 30 Hz, sem amostrador, como o boot0105.sh do original); kits 4 com
+  `cpus=8` (`e3d622a5…`) e `cpus=4` (`b49ea06f…`).
+- **TELA INICIAL DO iOS NO S21 ULTRA (30/11 11:57):** kit 6 (`fe34626a…`,
+  `touch_ts=1` + `ufshs=1` + 4 núcleos + /product do D22AP): maçã em ~1 min,
+  tela de bloqueio em ~2 min, toque funcionando, desbloqueio até a tela
+  inicial (Fotos, Ajustes). Sem perder o Android. Kit 4 (8 núcleos, sem
+  ufshs) levou ~25 min até a maçã e não passou dela. Próximos: kit com a
+  interface sem console, escritas persistentes só dentro do trecho do iOS,
+  GPU/Wi-Fi do projeto original.
+- **Ajustes de desempenho (30/11):** `--mali` (mali=1: GPU Mali-G78, DVFS das
+  CPUs com governador de carga, `sweetgpucomp=1`; o mkadt reserva
+  `gpu_scratch`), `--gui` sem `serial=3` (o kprintf desenhava pela tela via
+  console serial de framebuffer), `--extra-args`. No aparelho: kit 9 (`mali`,
+  log) roda e imprime `dvfs gov2`; kit 10 com 8 núcleos reinicia sozinho
+  depois do desbloqueio, com 4 núcleos fica estável e ainda lento (desenho
+  pela CPU). Teclas e MAX77705 iguais ao t2s (contrato r22): volume/power já
+  ligados por padrão (0125), Vol+ e Vol- por 3 s reinicia na recovery com o
+  log no pmsg; kit 12 = kit 11 (60 Hz, govboost, govturbo) + bateria só
+  leitura (`sweetbattery=2 sweetchg=0`). Escritas persistentes: o kernel S21
+  só tem a sobreposição em RAM na estratégia UFS (EROFS sem `ufsov`); exige
+  patch novo no fork.
+- **Escritas pelo mapa (30/11, em build):** bateria do kit 12 lida certa
+  (carregando/sem carregador, porcentagem). O kernel S21 não grava no UFS
+  (só a sobreposição em RAM). Patch 0152 no fork (`rguisantos/s21xnu`,
+  branch `claude/p3s-ufs-mapped-writes`, run 46466961113): WRITE(10) FUA pelo
+  mapa, recusado no nível mais baixo fora de `ufsmapw_lo..hi`; teste de um
+  bloco fora da imagem (`ufsmapw_test`). Kit: `--escrita teste|ligado`
+  (janela 50544640..58933232, bloco de teste 54738952); gravador:
+  `--ler-bloco N`. Log do XNU legível na Fox em `/sys/fs/pstore/pmsg-ramoops-0`.
+- **Log do kit 12 pela Fox (30/11):** GPU e DVFS ok, mas o relógio ficou preso
+  em ~1 GHz o tempo todo: o 0123 lê a temperatura da bateria do registrador do
+  fuel gauge, que o Android escreve e o iOS não atualiza (53,2 C parado →
+  nível 3 → `clocks capped low`). E com `sweetfb_scale=1` cada quadro é
+  escalado pela CPU (`gpu 0 cpu 1`, kernel_task ~100%). Kit 13: letterbox
+  (`sweetfb_scale=0`, cópia 1:1 pela Mali), 60 Hz. Testar com o aparelho frio.
+  Evidência `aparelho-p3s-20261130-log-kit12.json`.
+- **Kernel 0152 (30/11):** run 46466961113 do fork, 0152 aplicado, kernel
+  `f70a146a…` (recebido pelo chat, hash conferido). Kit 14 de teste de
+  escrita `f9591335…`: `ufsmapw_test=54738952 ufsmapw_lo=50544640
+  ufsmapw_hi=58933232`, sem ufsov e sem gravar a raiz; base do kit 13.
+- **Escrita no UFS provada (30/11):** kit 14 gravou o bloco 54738952 da
+  userdata com o padrão completo (conferido pela Fox: 4096 bytes certos,
+  vizinhos zerados). Kit 15 `--escrita ligado` (raiz gravando pelo mapa).
+  Kit 13 (letterbox): quadros `gpu 1 cpu 0`; relógio ainda preso por FG TEMP
+  47,8 C (bateria quente de verdade).
+- **Escritas do iOS salvas no S21 Ultra (30/11):** kit 15 (0152, `ufsmapw=1`)
+  em três boots sem escrita recusada nem panic; brilho e modo escuro mudados
+  no 2º boot continuaram no 3º. Novo: PosterBoard cai (nil em dicionário) com
+  o estado salvo. Pendentes: relógio preso pela FG TEMP velha (testar frio e
+  sem carregador), letterbox → escala pela GPU, 8 núcleos, Wi-Fi.
+- **Wi-Fi BCM4389 detectado no S21 Ultra (30/11):** kit 16 (`sweetwifi=3`):
+  enlace PCIe L0 na 1ª tentativa, 14e4:4441, `W2b PASS: chip 4389 rev 3`. O
+  firmware não pode ir para o HFS+ pelo Android: 0153 no fork (run
+  46500319039) lê os três arquivos de um blob no trecho (`sweetwififw`,
+  SHA-256 por arquivo, só dentro da janela ufsmapw); `wifi/wifi_fw_write.py`
+  grava o blob no bloco 54738960 a partir de /vendor/firmware/wifi (hashes
+  fixados), 4 testes no CI.
+- **Firmware do Wi-Fi no trecho (30/11):** `wifi_fw_write.py` no aparelho:
+  blob de 395 blocos no bloco 54738960 (sta.bin 1528114 B, nvram 18005 B,
+  clm 57440 B), relido com SHA-256 ok. Kernel 0153 `382c27eb…` (run
+  46500319039). Kit 17 `8b3b5967…`: kit 15 + `sweetwifi=4
+  sweetwififw=54738960`.
+- **Kit 17 no aparelho (30/11):** o blob é lido (sta.bin e nvram com SHA-256
+  ok), SYSMEM rev 9 com 21 bancos de RAM: RAM 0x200000 + 0x2a0000 termina em
+  0x4a0000, além dos 4 MB do BAR2 → `W4 FAIL ... not within BAR2's
+  0x400000`; o Wi-Fi não liga. 0154 no fork (`8305fe7`): o BAR2 vira janela
+  móvel pelo registrador de config 0x84, como o `bar1_switch` do bcmdhd; todo
+  acesso à TCM passa por funções com janela (cópia do firmware/NVRAM,
+  console, anéis, índices); `tcm_probe()` testa janela em 0x200000 (RAM
+  inteira) e, se falhar, usa 0 e 0x400000. Build do kernel: run 46526862256.
+- **Kit 18 (30/11), firmware do Wi-Fi rodando:** kernel 0154 `cfcff13c…`,
+  kit `51cf597e…`. Janela em 0x200000 não funciona; janelas em 0 e
+  0x400000 sim. `W4 PASS: the firmware is up`, console `RTE (PCIE-MSGBUF)
+  20.80.87.4 ... BCM4389 r3`, anéis montados. O primeiro ioctl derruba o
+  firmware: `Phase mismatch ... Expected:0x80 received:0x00`. 0155 no fork
+  (`e72b0d5`): bit de fase H2D como o bcmdhd + `HOSTCAP_H2D_VALID_PHASE`.
+  Build: run 46531444752.
+- **`s21-log.sh` (30/11):** o log do kit 19 se perdeu (o pstore foi
+  sobrescrito pela Fox/Android antes da cópia, e o `>` fora do `su` deu
+  permissão negada). Script novo em `dualboot/`: na primeira parada da Fox,
+  `sh /cache/s21xnu/s21-log.sh volta` guarda `xnu-log-N.txt` em /cache (sem
+  bytes nulos), resume PASS/FAIL/trap, avisa se não for log do iOS e volta ao
+  Android; no Android copia para Download. 4 testes (dash e bash) no CI.
+- **Kit 19 (30/11), Wi-Fi escaneia:** kernel 0155 `f83ce61c…`, kit
+  `34f324a2…`. Sem phase mismatch; ioctls respondem (versão 20.80.87.4, MAC
+  lido do OTP, CLM do blob ok, `WLC_UP: 0`), en0 criado e `W5 PASS:
+  escan done (0), 6 networks heard` (2,4 e 5 GHz). O wifid pede
+  CARD_CAPABILITIES (respondido), 96 e 97 (recusados, igual ao S20) e para;
+  falta confirmar o que Ajustes > Wi-Fi mostrou. Log via `s21-log.sh`.
+- **Kits 20 (30/11):** `sweetsample=wifid,Preferences` rodou ~4 min sem
+  nenhuma linha `SMP` no pmsg: o log legível do p3s é só o anel do
+  `sweet_mali_log_str` (o trecho repetido no fim é o replay das linhas
+  guardadas antes do reboot para a recovery). Ajustes > Wi-Fi não abre; o
+  wifid para depois dos pedidos 96/97. Fork 0156 (`sampler`/`IOK` no pmsg,
+  com x16 = número da syscall bloqueada). Build: run 46553400325.
+- **Kit 21 (01/12), Ajustes > Wi-Fi abre e lista redes:** kernel 0156
+  `e7f1c75c…`, kit `738f0e85…`. O wifid seguiu (scans periódicos, resultados
+  respondidos). Join WPA2: associa (link up, eventos AUTH/LINK/ASSOC/JOIN
+  status 0), mas `0 frames received; rx complete ring device w 0`: o
+  firmware pegou os 256 buffers de recepção e nunca devolveu um quadro, então
+  o handshake de 4 vias expira (60). No bcmdhd do BCM4389 (Pixel 6,
+  GrapheneOS-Archive `9863b63`) o "host ready" é 0x12345678 no DB1 0x144
+  (sem DAR); o driver escrevia 1 no mailbox DAR 0xa24. Fork 0157. Build: run
+  46658289370.
+- **Kit 22 (01/12):** host ready no DB1 0x144 escrito, mas continua `0
+  frames received` depois de associar; o AP derruba (link down, motivo 1) e
+  o iOS diz "senha incorreta". Fork 0158: buffers de recepção pós
+  `rxbufpost_sz` (como `dhd_sync_with_dongle()`), alocados com 4096. Build:
+  run 46665966423.
+- **Kit 23 (01/12):** firmware pede `rxbufpost_sz` 1920 e recebe 256
+  buffers desse tamanho, mas continua sem nenhum quadro recebido depois de
+  associar. Layouts de anel, tamanhos rev7, índices DMA e host_cap conferidos
+  com o bcmdhd do BCM4389. Fork 0159: diagnóstico de recepção (índices em
+  TCM, 1º item de rx completion, contadores WLC) quando o handshake falha.
+  Build: run 46692514847.
+- **Kit 24 (01/12), causa provável:** o `link down` depois de associar é
+  `WLC_E_LINK` motivo 1 = perda de beacon (bcmevent.h); o índice do próprio
+  firmware para o anel de recepção fica 0. O chip dorme no power save padrão
+  e perde os beacons e o EAPOL do AP. Fork 0160: `WLC_SET_PM 0` (PM_OFF) no
+  BCM4389 depois do `WLC_UP` + contadores lidos como xtlv. Build: run
+  46728156396.
+- **Kit 25 (01/12):** `WLC_SET_PM 0` aplicado, mesma perda de beacon. Os
+  contadores agora leem: `rxframe 0 rxerror 34624 rxnobuf 34624` — o rádio
+  recebe, mas descarta tudo por falta de buffer, embora o firmware tenha lido
+  os 256 buffers postados. A diferença que sobra em relação ao
+  `dhd_prot_rxbuf_post()` é o epoch (`seqnum % 253` a partir de 254). Fork
+  0161. Build: run 46736850441.
+- **Organização do repositório (01/12):** README da raiz reescrito para o
+  estado atual (iOS 16.7.16 no p3s: tabela por área, como funciona,
+  requisitos, começo, estrutura, CI, créditos, aviso); o README antigo foi
+  arquivado em `docs/archive/README-historico-ate-20261201.md`. Índice
+  `docs/README.md` e `lab/s21xnu-p3s/README.md` ganharam a seção do caminho
+  atual. Evidências por área em `docs/references/tracker-s21u-20261201.md`.
+
+- 2026-12-01 — Tracker: `cli.mjs` revisado (sha256
+  `3a9e6fa328df28b0227c047de01ac5c833464cf934ee26a75d7c2c6d9326cbe4`, 1586
+  linhas, só builtins do Node). Rede só via `fetch` para `TRACKER_URL`; executa
+  apenas `gh` (login por gist secreto, apagado em seguida) e a si mesmo
+  (`flush`). Envio de arquivo só quando um arquivo é passado. Padrão é
+  localhost, por isso o script fixa `TRACKER_URL`. `SKILL.md` do tracker
+  adicionado em `.claude/skills/iosonand-tracker/` (`.gitignore` libera só
+  esse caminho). Seção do AGENTS.md fica para quando o slug do aparelho
+  estiver confirmado no tracker.
+
+- 2026-12-01 — Kit 26 (0161, epoch H2D): sem mudança. Associa (flow ring 2
+  criado), mas `rxframe 0 rxerror 22528 rxnobuf 22528 txfail 88`, o firmware
+  leu os 256 buffers postados e não escreveu nenhuma conclusão de recepção;
+  queda por perda de beacon (reason 1). Achado no layout `pciedev_shared_t`
+  (bcmdhd, versão 6/7): os offsets 64..75 são `host_scb_addr`/`host_scb_size`,
+  e o driver ainda escrevia ali o buffer de ring update da versão 5 do
+  brcmfmac. Fork 0162 (`3a1fdf1`): lê e registra `flags2`/`host_scb_size`,
+  não escreve mais o buffer de ring update na versão >= 6 e entrega a memória
+  de host scb com HOSTCAP_HSCB quando o firmware pede (hipótese, a confirmar
+  no kit 27). Build xnu run 46752941188.
+- 2026-12-01 — Tracker: `conferir` falhou porque comandos colados juntos
+  entraram como chave; o script agora aceita só `ion_...` sem espaços e para
+  sem mostrar o valor. `registrar` usa o nome do catálogo do tracker
+  ("Galaxy S21 Ultra 5G", codinome p3s).

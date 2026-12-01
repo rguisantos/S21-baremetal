@@ -1,5 +1,26 @@
 # Guia da documentação
 
+## iOS 16 no S21 Ultra (caminho atual, 01/12/2026)
+
+| Documento | Assunto |
+|-----------|---------|
+| [guia-aparelho-p3s.md](guia-aparelho-p3s.md) | Passo a passo no aparelho: backup, desbloqueio, Fox, KernelSU, troca pelo celular |
+| [s21xnu-raiz-ios-p3s.md](s21xnu-raiz-ios-p3s.md) | Raiz do iOS no fim da userdata, CI da raiz, tela inicial, escritas |
+| [xnu-s21xnu-p3s.md](xnu-s21xnu-p3s.md) | Kit XNU no p3s: contrato de hardware, boot.img pelo S-Boot, patches |
+| [s21xnu-wifi-bcm4389-hzc2.md](s21xnu-wifi-bcm4389-hzc2.md) | Wi-Fi BCM4389: firmware, NVRAM, CLM e driver |
+| [s21xnu-spen-p3s.md](s21xnu-spen-p3s.md) | S Pen (Wacom W9020) |
+| [kernel-ksu.md](kernel-ksu.md) | Kernel Android com KernelSU Next |
+| [estudo-oneios-p3s.md](estudo-oneios-p3s.md) | Estudo do OneiOS (alternativa avaliada) |
+| [references/tracker-s21u-20261201.md](references/tracker-s21u-20261201.md) | Estado observado por área, com evidências |
+
+O estado de cada rodada está no [`worklog.md`](../worklog.md) e os patches
+do kernel no `NOTES.md` do fork [`rguisantos/s21xnu`](https://github.com/rguisantos/s21xnu).
+
+## Pesquisa anterior (bare-metal, LK, A0)
+
+O texto abaixo registra a pesquisa anterior ao caminho XNU, na ordem em que
+foi escrita.
+
 **Estado atual (26/11): caminho XNU no S21 Ultra.** O port público s21xnu (XNU iOS 16 no S21+, mesmo Exynos 2100) foi adaptado ao p3s em [s21xnu no p3s](xnu-s21xnu-p3s.md): [contrato de hardware](xnu-s21xnu-p3s.md#resultado-21-itens-iguais-5-diferentes) com 21 itens iguais e 5 diferentes (painel 1440x3200, Wi-Fi BCM4389); [carga direta pelo S-Boot](xnu-s21xnu-p3s.md#carga-direta-pelo-s-boot-2611) sem Linux, com 7 bytes de padding exigidos pelo ramdisk vendor ímpar e handoff 57/57 no QEMU; [patches XNU 0146/0147](xnu-s21xnu-p3s.md#toque-e-tela-no-p3s-patches-xnu-0146-e-0147-2611) para toque e tela e [0148](xnu-s21xnu-p3s.md#escala-para-ocupar-o-painel-patch-xnu-0148-2611) para ocupar a largura do painel; [rodapé AVB de laboratório](xnu-s21xnu-p3s.md#rodapé-avb-de-laboratório-2611), [alternância Android ↔ XNU](xnu-s21xnu-p3s.md#alternar-android-e-s21xnu-sem-odin-2611) e [sonda que mostra o handoff na tela](xnu-s21xnu-p3s.md#sonda-que-fotografa-o-handoff-2611), reunidos no [kit do primeiro boot](xnu-s21xnu-p3s.md#kit-do-primeiro-boot-2611). **Próximo passo:** desbloqueio OEM, TWRP e a foto da sonda no aparelho; nada foi executado no telefone ainda.
 
 A [comparação com a MonsterROM](a0-monsterrom-hzc2.md) confirmou os campos de vendor_boot no original e em B, a igualdade de .text em dois pares de módulos e a configuração embutida no vmlinux alinhado. A0 segue aberto para execução e aceitação.

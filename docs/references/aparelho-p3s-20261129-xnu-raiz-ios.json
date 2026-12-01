@@ -1,0 +1,23 @@
+{
+  "schema": "s21xnu-device-observation/1",
+  "date": "2026-11-29",
+  "kit": {"boot_img_sha256": "7518bafb5aa7b226a6969c2695aa71bad96ab94d489650872c91302c92cea10d",
+          "cmdline": "-v debug=0xc serial=3 keepsyms=1 sweetfb_scale=1 touch_panel_w=1440 touch_panel_h=3200 cpus=1 rd=ufsroot0 ufsroot=userdata ufsov=1 ufsovmb=1024 rootrw=1",
+          "ufsmap": [0, 50544640, 4194304]},
+  "root": {"run": 46327791575, "image_sha256": "0b875be426ac82c1501b42f4d06ccff90afb984041198029130d52369e5b554d",
+           "written": "ios_root_write.py, 214 s, read back ok; --conferir ok after an Android reboot"},
+  "observed_on_screen": [
+    "SWEET UFS: ufsmap 1 extents, 4194304 blocks",
+    "SWEET UFS: ufsov: RAM overlay on, 512 MiB, 4194304 blocks, writes never reach the disk",
+    "SWEET UFS: \"userdata\" on LUN 0: first block 0x360000, 16384 MiB, read-only",
+    "hfs: Initializing the journal (joffset 0x82000 sz 0x800000)...",
+    "hfs: iOSRoot: hfs_recording_init: creating the hotfile btree",
+    "hfs: mounted iOSRoot on device b(1, 0)",
+    "SWEET: root volume is not authenticated (error 25); continuing unsealed",
+    "load_init_program: attempting to load /usr/appleinternal/sbin/launchd.development",
+    "load_init_program: attempting to load /sbin/launchd",
+    "panic(cpu 0 caller 0xfffffe0007b2a800): unexpected SIGKILL of launchd (CS_KILLED) with reason -- namespace 9 code 0xe description none",
+    "Device: D22, Hardware Model: iPhone10,3, Kernel version: Darwin Kernel Version 22.6.0"
+  ],
+  "reading": "The iOS root from the CI mounts on the phone. launchd is refused as in the upstream boot 0029u (NOTES.md): OS_REASON_EXEC / wrong platform, because the fork kernel is XNU_TARGET_OS_OSX; the upstream fix is the boot-arg unentitled_ios_sim_launch=1, now in ROOT_ARGS."
+}
