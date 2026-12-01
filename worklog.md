@@ -4901,3 +4901,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   arquivado em `docs/archive/README-historico-ate-20261201.md`. Índice
   `docs/README.md` e `lab/s21xnu-p3s/README.md` ganharam a seção do caminho
   atual. Evidências por área em `docs/references/tracker-s21u-20261201.md`.
+
+- 2026-12-01 — Tracker: `cli.mjs` revisado (sha256
+  `3a9e6fa328df28b0227c047de01ac5c833464cf934ee26a75d7c2c6d9326cbe4`, 1586
+  linhas, só builtins do Node). Rede só via `fetch` para `TRACKER_URL`; executa
+  apenas `gh` (login por gist secreto, apagado em seguida) e a si mesmo
+  (`flush`). Envio de arquivo só quando um arquivo é passado. Padrão é
+  localhost, por isso o script fixa `TRACKER_URL`. `SKILL.md` do tracker
+  adicionado em `.claude/skills/iosonand-tracker/` (`.gitignore` libera só
+  esse caminho). Seção do AGENTS.md fica para quando o slug do aparelho
+  estiver confirmado no tracker.
