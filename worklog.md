@@ -4883,3 +4883,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   com o bcmdhd do BCM4389. Fork 0159: diagnóstico de recepção (índices em
   TCM, 1º item de rx completion, contadores WLC) quando o handshake falha.
   Build: run 46692514847.
+- **Kit 24 (01/12), causa provável:** o `link down` depois de associar é
+  `WLC_E_LINK` motivo 1 = perda de beacon (bcmevent.h); o índice do próprio
+  firmware para o anel de recepção fica 0. O chip dorme no power save padrão
+  e perde os beacons e o EAPOL do AP. Fork 0160: `WLC_SET_PM 0` (PM_OFF) no
+  BCM4389 depois do `WLC_UP` + contadores lidos como xtlv. Build: run
+  46728156396.
