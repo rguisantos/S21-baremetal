@@ -5066,3 +5066,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   8 arquivos do artefato `mesa-ios-p3s` (hashes fixados), simulando por
   padrão e gravando com `--confirmar GRAVAR-GPU`. Kernel `073e6c75…`
   (run 46901638424) com 0173-0176. Bloco do pacote nesta raiz: 54743040.
+
+- 2026-12-02 — Kit 35 (log 18; o começo do log se perdeu, o anel guardou
+  1746 linhas): a partir de 100 s a raiz do IOKit já não está ocupada, mas o
+  wifid continua parado até 314 s. O que ele espera é outra coisa: o
+  InterfaceNamer do configd (código aberto, `ifnamer.c`) só avisa "IOKit
+  quieto" depois de abrir um serviço `IONetworkStack`; sem ele, espera o
+  tempo-limite inteiro de 300 s. Essa classe é do IONetworkingFamily, que
+  este kernel não tem. Fork 0177 (`883491b`) publica um `IONetworkStack`
+  mínimo. O registro do wifid agora fica só aos 30 e aos 100 s, para não
+  empurrar o começo do log para fora.
