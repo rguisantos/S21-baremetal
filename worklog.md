@@ -5083,3 +5083,15 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   O driverkitd não morre mais: o 0174 subiu o limite dele de 6 para 32 MB.
   O loop de crash do AegirPoster também sumiu. A GPU ainda não foi testada
   (`drop: no pack`).
+
+- 2026-12-02 — Kit 36 com o pacote da GPU (log 20): **o Mesa rodou dentro do
+  iOS.** O backboardd carregou a EAGL, criou o contexto OpenGL ES 3.1 na
+  Mali-G78 MC14 (Panfrost) e mandou trabalho para a GPU. Mas travou ao
+  desenhar o primeiro quadro (NULL+0x30). Simbolizado (o `simbolizar.yml`
+  agora aceita `Imagem+0xN`): `IOSurfaceClientGetBulkAttachments`, chamado
+  pelo `wrap_buffer` do QuartzCore a partir do `GLESContext::retain_image`.
+  É o mesmo travamento que o S21+ corrigiu no patch 0146 dele. Depois do
+  limite de tentativas, o backboardd voltou ao modo antigo (a tela que você
+  viu). Fork 0178/0179 (os 0146/0147 do S21+, sem mudanças) e 0180 (os
+  limites e a recuperação de tabelas da GPU do S21+). Kernel `bb8041c3…`
+  (run 46923995230).
