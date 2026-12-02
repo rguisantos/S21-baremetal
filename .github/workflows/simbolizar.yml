@@ -1,0 +1,103 @@
+name: Simbolizar endereços do iOS (20H392)
+
+# Traduz endereços da dyld_shared_cache do iOS 16.7.16 (20H392, iPhone X) em
+# imagem + símbolo, para as pilhas que o fork 0171 (sweet_threadwatch) põe no
+# log ("tw ... bt: c1a2b3c4d ..."). Os endereços já vêm sem o slide (o "c" do
+# log). Só por disparo manual; nada da Apple sai do runner: o log mostra só os
+# nomes, e o IPSW e o cache são apagados no fim.
+
+on:
+  workflow_dispatch:
+    inputs:
+      enderecos:
+        description: "Endereços em hex, separados por espaço (com ou sem 'c' e '0x')"
+        required: true
+  # enquanto o workflow não está na main (workflow_dispatch só vale de lá): um
+  # push que muda a lista de endereços também dispara
+  push:
+    paths:
+      - lab/s21xnu-p3s/simbolizar/enderecos.txt
+
+permissions:
+  contents: read
+
+jobs:
+  simbolizar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      APFS_FUSE_COMMIT: 66b86bd525e8cb90f9012543be89b1f092b75cf3
+      IPSW_TOOL: github.com/blacktop/ipsw/cmd/ipsw@v3.1.758
+      IPSW_URL: https://updates.cdn-apple.com/2025FallFCS/fullrestores/122-77006/1158E502-D76D-4226-AA06-ED5E30CD1111/iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw
+      IPSW_SIZE: "6171035648"
+      IPSW_SHA256: ece1194f7e233e9109c5790a8d23a4564a10a254e15ec5b09978a343265568fb
+      ENDERECOS: ${{ inputs.enderecos }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Ferramentas (apfs-fuse fixado, ipsw fixado)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q cmake g++ pkg-config libfuse3-dev fuse3 zlib1g-dev libbz2-dev libattr1-dev
+          git init -q /tmp/apfs-fuse
+          git -C /tmp/apfs-fuse fetch -q --depth 1 https://github.com/sgan81/apfs-fuse "$APFS_FUSE_COMMIT"
+          git -C /tmp/apfs-fuse checkout -q FETCH_HEAD
+          git -C /tmp/apfs-fuse submodule update -q --init --depth 1
+          cmake -S /tmp/apfs-fuse -B /tmp/apfs-fuse/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/apfs-fuse/build -j"$(nproc)"
+          sudo install -m 755 /tmp/apfs-fuse/build/apfs-fuse /usr/local/bin/apfs-fuse
+          go install "$IPSW_TOOL"
+          "$(go env GOPATH)/bin/ipsw" version
+      - name: Endereços
+        run: |
+          # só hex: qualquer outra coisa para aqui
+          [ -n "$ENDERECOS" ] || ENDERECOS=$(grep -v '^#' lab/s21xnu-p3s/simbolizar/enderecos.txt | tr '\n' ' ')
+          lista=$(printf '%s' "$ENDERECOS" | tr ',' ' ' | tr -s ' ' '\n' | sed -e 's/^[cC]//' -e 's/^0[xX]//' | grep -v '^$' || true)
+          [ -n "$lista" ] || { echo "::error::nenhum endereço"; exit 1; }
+          printf '%s\n' "$lista" | grep -Eqv '^[0-9a-fA-F]{6,16}$' && { echo "::error::endereço que não é hex"; exit 1; }
+          printf '%s\n' "$lista" | sort -u > /tmp/enderecos.txt
+          wc -l < /tmp/enderecos.txt
+      - name: IPSW e o cache do SystemOS
+        run: |
+          sudo mkdir -p /mnt/w && sudo chown "$(id -u):$(id -g)" /mnt/w
+          curl -fL --retry 5 --retry-delay 10 -o /mnt/w/ipsw.zip "$IPSW_URL"
+          [ "$(stat -c %s /mnt/w/ipsw.zip)" = "$IPSW_SIZE" ] || { echo "tamanho do IPSW não bate"; exit 1; }
+          echo "$IPSW_SHA256  /mnt/w/ipsw.zip" | sha256sum -c -
+          python3 - /mnt/w/ipsw.zip /mnt/w lab/s21xnu-p3s/storage/ipsw_members.py <<'PY'
+          import json, subprocess, sys, zipfile
+          ipsw, dst, picker = sys.argv[1:]
+          with zipfile.ZipFile(ipsw) as z:
+              z.extract("BuildManifest.plist", dst)
+              names = json.loads(subprocess.run([sys.executable, picker, dst + "/BuildManifest.plist"],
+                                                check=True, capture_output=True, text=True).stdout)
+              z.extract(names["systemos"], dst)
+              open(dst + "/systemos.txt", "w").write(names["systemos"])
+          PY
+          rm -f /mnt/w/ipsw.zip
+          mkdir -p /mnt/w/sys
+          apfs-fuse -o allow_other "/mnt/w/$(cat /mnt/w/systemos.txt)" /mnt/w/sys
+          ls /mnt/w/sys/root/System/Library/Caches/com.apple.dyld/ || find /mnt/w/sys -maxdepth 6 -name 'dyld_shared_cache_arm64*' | head
+      - name: Simbolizar
+        run: |
+          dsc=$(find /mnt/w/sys -name 'dyld_shared_cache_arm64' | head -1)
+          [ -n "$dsc" ] || { echo "::error::cache não encontrado"; exit 1; }
+          ipsw="$(go env GOPATH)/bin/ipsw"
+          while read -r a; do
+            printf '0x%s  ' "$a"
+            "$ipsw" dsc a2s "$dsc" "0x$a" 2>&1 | tail -2 | tr '\n' ' '
+            echo
+          done < /tmp/enderecos.txt | tee /tmp/simbolos.txt
+      - name: Limpeza
+        if: always()
+        run: |
+          fusermount3 -u /mnt/w/sys 2>/dev/null || true
+          rm -rf /mnt/w
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: simbolos
+          path: /tmp/simbolos.txt
+          retention-days: 7
