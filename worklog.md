@@ -5275,3 +5275,20 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `46983332424`, conferido pelo hash e pelas marcas `gpucomp bo: %llu
   created`, `it moved during`, `sweetbolog`), mesmos parâmetros do kit 43
   (8 núcleos, `--ram-mb 4096`, `sweette=1`); linha de comando idêntica.
+
+- 2026-12-02 — Log 28 (kit 44): **as listras sumiram** (relato do usuário),
+  com o 0184 ligado (`sweette=1`): 2700 cópias, ocioso em todas, nenhum
+  estouro; espera média 1,2-1,3 ms. O `HW_TE_CNT` conta os TE do painel
+  (+3286 entre 119 e 173 s, ~61 Hz) e andou durante 25% das cópias: nesses
+  quadros o painel manteve o último quadro inteiro e o novo saiu no TE
+  seguinte. GL 9,1-10,0 ms por quadro fora do carregador. A faixa preta no
+  relógio aparece no Fotos e em outros apps depois de abrir e fechar rápido.
+  O Ajustes foi fechado pelo alternador antes do SIGSEGV em Notificações, e
+  por isso a queda veio sem backtrace. Fork 0186 (`a515047`, CI rodando):
+  backtrace na primeira queda por sinal de cada processo mesmo depois de um
+  kill; menos linhas do EAGL no log (`sweetuserlog=1`); taxa de TE em Hz; e
+  uma sonda que registra com horário quando a área do relógio fica preta
+  (`fb band: ...`). Tracker: evidência em
+  `docs/references/tracker-s21u-20261202-stripes.md` (`d31b168`) e o script
+  `lab/s21xnu-p3s/tracker/iosonand-stripes-20261202.sh` (problema 18 →
+  fixed, título/causa do 17, detalhe da GPU, atualização na página).
