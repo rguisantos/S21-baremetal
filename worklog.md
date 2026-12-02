@@ -5002,3 +5002,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `rtc-s2mps23.c` da Samsung (pedido RUDR, registros 0x05-0x0B, UTC), e
   acerta o calendário no boot antes do launchd. Só leitura. Build run
   46812934368, kernel `70bd6ef8…`.
+
+- 2026-12-02 — Kit 32 de novo (log 15), com a data e a hora acertadas à
+  mão: **Wi-Fi com internet**. O Safari abriu `http://neverssl.com`,
+  `https://www.google.com` e o site da Apple (páginas em branco, mas com
+  algumas imagens no site da Apple). O log mostra cerca de 35.000 quadros
+  recebidos (≈42 MB) e 13.800 enviados, com 454 envios descartados num pico
+  de download (fila de envio cheia). Sem trap. Pendências: a senha da rede
+  não fica salva entre boots, as páginas aparecem em branco, a tela de Wi-Fi
+  demora a abrir e o SoC chegou a 75 °C. O 0169 (relógio) ainda não foi
+  testado.
