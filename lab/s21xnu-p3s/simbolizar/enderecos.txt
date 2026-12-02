@@ -1,4 +1,56 @@
 # Endereços da dyld_shared_cache (20H392) a simbolizar, sem o slide: as pilhas
 # "tw ... bt:" do fork 0171. Um push que muda este arquivo roda
 # .github/workflows/simbolizar.yml. Linhas com # são ignoradas.
-c180300100
+# log 17 (kit 34): pilhas do wifid aos 45-260 s
+c1811b0da4
+c1811b0ef8
+c1811deb44
+c18120abe0
+c1816c2d8c
+c186e071c8
+c186e55f40
+c186e5c148
+c186e5d2e0
+c186e61d20
+c18db68ddc
+c18db6cb44
+c18db735d4
+c18db736fc
+c18db741b0
+c18db741e4
+c18db7a8fc
+c18db7ace0
+c18db7cd88
+c18db7d430
+c18db7df14
+c18db852cc
+c18db85c78
+c18db977a8
+c18db98780
+c18db987f8
+c190641a84
+c190650d40
+c190650e20
+c19067eea8
+c1a4624344
+c1abdb2b30
+c1abdb46a4
+c1abdb5dc0
+c1abdb8948
+c1abde28c0
+c1abde34f0
+c1c216c084
+c1c21af334
+c1c21d59f0
+c1c2611030
+c1c26114f0
+c1c2611524
+c1c2611538
+c1c2622b18
+c1c2622db8
+c1d1b9a720
+c1d1b9ab94
+c1d1b9abd0
+c1d1b9ac1c
+c1d1beeca8
+c1d1bfadec
