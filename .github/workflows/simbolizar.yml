@@ -83,7 +83,7 @@ jobs:
           PY
           rm -f /mnt/w/ipsw.zip
           mkdir -p /mnt/w/sys
-          apfs-fuse -o allow_other "/mnt/w/$(cat /mnt/w/systemos.txt)" /mnt/w/sys
+          apfs-fuse "/mnt/w/$(cat /mnt/w/systemos.txt)" /mnt/w/sys
           ls /mnt/w/sys/root/System/Library/Caches/com.apple.dyld/ || find /mnt/w/sys -maxdepth 6 -name 'dyld_shared_cache_arm64*' | head
       - name: Simbolizar
         run: |
@@ -99,7 +99,7 @@ jobs:
         if: always()
         run: |
           fusermount3 -u /mnt/w/sys 2>/dev/null || true
-          rm -rf /mnt/w
+          sudo rm -rf /mnt/w
       - uses: actions/upload-artifact@v4
         if: success()
         with:
