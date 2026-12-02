@@ -5201,3 +5201,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   desligada). Também: toda posse da trava da GPU acima de 100 ms e espera
   acima de 1 s vão para o log com horário e processo, sem o limite de 32
   linhas. Kit 43 = kit 42 (8 núcleos, 4 GB) + 0184 + `sweette=1`.
+
+- 2026-12-02 — Tracker: evidências dos kits 40-42 em
+  `docs/references/tracker-s21u-20261202-perf.md` (`366da80`) e o script
+  `lab/s21xnu-p3s/tracker/iosonand-perf-20261202.sh` (rodar no Termux):
+  detalhe da GPU atualizado, `thermal` → in-progress, registro da GPU com
+  9,8-13,1 ms por quadro, problema 16 (travadinhas) → fixed, problema novo
+  para a travada rara do Safari, melhor resultado (8 núcleos, 4 GB) e uma
+  atualização de progresso na página do aparelho. Merge dos PRs: o do fork
+  (#4) foi recusado pelo classificador de ações deste ambiente; o #130 ainda
+  espera a revisão automática do head atual (AGENTS.md).
