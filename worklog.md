@@ -4945,3 +4945,16 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   de um trap, ioctls falham na hora em vez de esperar 2 s; o trap é
   decodificado (trap_t e textos para onde registradores/pilha apontam).
   Build run 46778439209.
+
+- 2026-12-01 — Kit 29 (0164): igual ao kit 28. A mensagem 1 chegou e foi
+  respondida, nenhuma conclusão de envio, e o firmware travou (`TRAP 4`); a
+  prioridade não era a causa. O `trap_t` decodificado tem pc = lr = r6 = r7
+  num endereço de código, então o `pc` do console pode ser uma segunda falha
+  do próprio tratador. Duas lacunas em relação ao bcmdhd: o flow ring era
+  criado para `join_bss.bssid`, que fica zerado num join para "qualquer AP"
+  se o `WLC_GET_BSSID` não responde (e a resposta nunca era registrada); e o
+  driver pede dados estendidos de trap sem dar `host_trap_addr`. Fork 0166
+  (`3716488`): endereço do AP pelo `WLC_GET_BSSID` ou pelo evento de link,
+  registrado, sem flow ring se continuar zero; endereço do autenticador pela
+  origem dos quadros EAPOL; buffer de trap de 4096 bytes; item do flow ring
+  registrado em hex. Build run 46791859980.
