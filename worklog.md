@@ -4958,3 +4958,14 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   registrado, sem flow ring se continuar zero; endereço do autenticador pela
   origem dos quadros EAPOL; buffer de trap de 4096 bytes; item do flow ring
   registrado em hex. Build run 46791859980.
+
+- 2026-12-01 — Kit 30 (0166): o endereço do AP veio certo do
+  `WLC_GET_BSSID`, então o destino zerado não era a causa. O item da mensagem
+  2 confere com o `host_txbuf_post_v1` (fase, época, 802.3, um segmento,
+  121 bytes). O buffer de trap funcionou: 173 bytes de dados estendidos com o
+  mesmo `trap_t`, a pilha (endereços de código do firmware) e o código de
+  trap 1. Continua sem conclusão de envio, e o trap só aparece no primeiro
+  ioctl depois da espera. Fork 0167 (`28b6934`): vigia o flow ring, as
+  conclusões de envio e a flag de TRAP durante a espera, com o tempo desde o
+  envio. Build run 46798118291. Para desmontar os endereços da pilha falta o
+  binário do firmware (só na sessão, nunca no git).
