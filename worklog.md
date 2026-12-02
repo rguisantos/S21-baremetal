@@ -5045,3 +5045,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   ocupado); 0174 dá ao driverkitd quatro vezes o limite de memória.
   O AegirPoster (fundo da tela de bloqueio) entra em loop de crash
   (`NSInvalidArgumentException`, mais de 50 vezes); fica para depois.
+
+- 2026-12-02 — GPU, com o seu aval: a pasta `tools/linux-mesa-ios` do
+  port do S21+ (jimmycarles, commit `f4de1cf`, MIT) foi copiada para o fork,
+  junto com um workflow `mesa-ios.yml` que só compila. O build deu verde
+  (run 46897465950) e gerou 8 binários arm64: Mesa 26.2.4 com Panfrost (EGL,
+  GLESv2, gallium), `libs21drm`, `libs21eagl` e `s21-gpu-test`. Cinco deles
+  saíram idênticos, byte a byte, aos da versão V33 do S21+. O fork 0175 traz
+  a injeção do `libs21eagl` no backboardd (o patch do PR #131, agora no lugar
+  certo); ele não faz nada até o dylib existir na raiz. Falta decidir como
+  levar os dylibs para a raiz do iOS no celular.
