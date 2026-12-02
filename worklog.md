@@ -5135,3 +5135,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   0183 (a verificação começa ao lado da entrada liberada). Kit 40 = kit 39 +
   0182 + 0183; kit 40b = o mesmo com os 8 núcleos (`cpus=8`); hoje o iOS usa
   4 núcleos, que são os 4 Cortex-A55 (os pequenos), e 2 GB dos 12 GB de RAM.
+
+- 2026-12-02 — Tracker: evidências da GPU em
+  `docs/references/tracker-s21u-20261202-gpu.md` (`e1a7871`) e o script
+  `lab/s21xnu-p3s/tracker/iosonand-gpu-20261202.sh` para rodar no Termux:
+  `gles` e `gpu` → works, registro da GPU (gles, Mesa Panfrost, 18,4-19,4 ms
+  de GL por quadro no log 22), três problemas de GPU abertos (travadinhas,
+  faixa preta no Fotos, listras) e o detalhe do Wi-Fi atualizado (lista em
+  ~23 s, relógio pelo RTC). Este ambiente não alcança o tracker (proxy
+  recusa), então o envio é feito no aparelho com a chave digitada lá.
+  Kits 40/41/42 (kernel `83e79d05…`): `9adfbc6a…`, `9caf70a8…`, `7b5857eb…`.
