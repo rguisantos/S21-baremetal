@@ -5270,3 +5270,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   fork s21xnu (id 769) e a linha de resumo do aparelho (`device-set
   --best-result`, aceito para o mantenedor). O "status: unknown" do aparelho
   não tem opção no `device-set`.
+
+- 2026-12-02 — Kit 44 (`2b9e8f39…`): kernel `b2063039…` (0181-0185, CI
+  `46983332424`, conferido pelo hash e pelas marcas `gpucomp bo: %llu
+  created`, `it moved during`, `sweetbolog`), mesmos parâmetros do kit 43
+  (8 núcleos, `--ram-mb 4096`, `sweette=1`); linha de comando idêntica.
