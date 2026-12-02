@@ -4934,3 +4934,14 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   (`2b9b918`): posta 511 buffers de recepção como o bcmdhd (enche o anel até
   `max_host_rxbufs`) e acrescenta ao diagnóstico os `dump` do próprio firmware
   (pcie, pciedev, rxfill, pktpool, lbuf, dma, ampdu). Build run 46761142680.
+
+- 2026-12-01 — Kit 28 (0163): **primeiro quadro recebido pelo host.** Com 511
+  buffers postados (como o bcmdhd), depois da associação chegou a mensagem 1
+  do handshake WPA2 (`rx 1: 113 bytes … type 888e`) e o driver respondeu a
+  mensagem 2. Logo depois o firmware travou (`TRAP 4`, escrita no endereço 0,
+  `dfsr 80f dfar 0`) e nenhum ioctl respondeu mais. Fork 0164 (`e8883da`):
+  EAPOL sai com prioridade 0, a mesma do flow ring (criado com tid 0; o bcmdhd
+  só põe um pacote no anel da sua prioridade) — hipótese para o trap; depois
+  de um trap, ioctls falham na hora em vez de esperar 2 s; o trap é
+  decodificado (trap_t e textos para onde registradores/pilha apontam).
+  Build run 46778439209.
