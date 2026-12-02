@@ -5012,3 +5012,18 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   não fica salva entre boots, as páginas aparecem em branco, a tela de Wi-Fi
   demora a abrir e o SoC chegou a 75 °C. O 0169 (relógio) ainda não foi
   testado.
+
+- 2026-12-02 (madrugada) — Tela de Wi-Fi lenta: nos logs 14 e 15, o wifid
+  faz o primeiro contato com o en0 por volta de 40 s (CARD_CAPABILITIES e os
+  pedidos 96/97, VIRTUAL_IF_ROLE/PARENT, recusados) e depois fica parado até
+  cerca de 300 s (pelo relógio do `gpucomp`), em todo boot. Enquanto isso, os
+  Ajustes não mostram a lista. Depois disso ele refaz o attach inteiro e os
+  scans e o join são rápidos. A causa ainda não aparece no log do kernel.
+  Fork `4a643d4`: 0170 põe o tempo desde o boot nas linhas do Wi-Fi; 0171
+  registra aos 45/100/180/260 s em que cada thread do wifid espera (tipo,
+  timer, continuação e a pilha do usuário, com os endereços da shared cache
+  sem slide); 0172 deixa o scaler aceitar `w30r` (o SpringBoard tinha
+  transferências recusadas). Kernel `6c1ae9a7…` (run 46819136945), nenhum
+  patch novo pulado. Novo workflow `simbolizar.yml`: baixa o IPSW 20H392,
+  monta o SystemOS e traduz os endereços com o `ipsw` (testado: run
+  46822212331). Kit 34 depende do download do kernel pelo usuário.
