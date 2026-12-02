@@ -5055,3 +5055,14 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   a injeção do `libs21eagl` no backboardd (o patch do PR #131, agora no lugar
   certo); ele não faz nada até o dylib existir na raiz. Falta decidir como
   levar os dylibs para a raiz do iOS no celular.
+
+- 2026-12-02 — GPU: caminho para levar os arquivos ao celular sem uma raiz
+  nova. Fork 0176 (`33edfbd`): com o boot-arg `s21drop=BLOCO`, o kernel lê
+  um pacote gravado pelo Android no trecho do iOS (16 MiB depois do fim da
+  imagem, depois do blob do Wi-Fi) e copia cada arquivo para `/usr/bin` da
+  raiz antes do launchd, conferindo o SHA-256 antes e depois. Arquivos que
+  já estão iguais ficam como estão; nada é apagado. O
+  `lab/s21xnu-p3s/gpu/gpu_drop_write.py` monta e grava esse pacote só com os
+  8 arquivos do artefato `mesa-ios-p3s` (hashes fixados), simulando por
+  padrão e gravando com `--confirmar GRAVAR-GPU`. Kernel `073e6c75…`
+  (run 46901638424) com 0173-0176. Bloco do pacote nesta raiz: 54743040.
