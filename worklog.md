@@ -5108,9 +5108,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `pool exhausted` nem `bo map failed` em mais de 3400 quadros; 18,4 ms por
   quadro em média depois de 3000 quadros, 19,4 ms depois de 3400. Você: "está
   rápido", com travadinhas ao abrir alguns aplicativos e uma área preta em
-  volta do relógio no Fotos que sumiu ao reabrir. O log mostra a travada: um
-  envio de trabalho à GPU esperou 7,1 s e depois 16,8 s pela trava do driver
-  (`S21DRM: timing ... lock max=16779538 ns`). Causa provável: criar um buffer
+  volta do relógio no Fotos que sumiu ao reabrir. (Correção em 02/12, log 27: aqui
+  estava escrito que um envio à GPU esperou 7,1 s e 16,8 s pela trava do
+  driver; o contador `lock max=16779538 ns` é em nanossegundos: 16,8 ms, uma
+  cópia de tela, não uma travada.) Causa provável: criar um buffer
   da GPU (11,5 MB de memória fixa zerada para uma tela cheia) e fixar as
   páginas de uma IOSurface eram feitos com essa trava segurada, e isso pode
   esperar segundos por memória livre justo quando um app abre. Fork 0181: esse
@@ -5183,10 +5184,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   processo encerrado (no kit 41 eram vários). 9,8 ms de GL por quadro (41:
   11,2-13,1; 40: 13,1-14,0); o Wi-Fi sobe em 11 s (era 17 s). Fora do
   carregador, 60-75 °C e sem limitação térmica. Você: "igual a um foguete da
-  NASA"; travou uma vez ao abrir o Safari e voltou. No log, uma espera de
-  16,8 s pela trava da GPU logo depois de um app compilar shaders novos; o
-  registro de "long hold" não mostra quem segurou (limite de 32 linhas por
-  boot, ou um caminho sem registro). Próximo kernel: registro com horário e
+  NASA"; travou uma vez ao abrir o Safari e voltou. (Correção em 02/12, log 27:
+  aqui estava escrito "uma espera de 16,8 s pela trava da GPU"; o contador é
+  em nanossegundos, eram 16,8 ms, uma cópia de tela. A causa da travada do
+  Safari não aparece nesses números.) Próximo kernel: registro com horário e
   sem limite, e o patch do gatilho TE para as listras.
 
 - 2026-12-02 — Fork 0184 (run 46971082273, kernel `70973ba7…`): **cópia para
@@ -5225,3 +5226,21 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   confirmado, e a do 18 diz o mesmo do 0182 (ambos confirmados nos logs
   24-26). O log copiado nesta rodada ainda era o 26 (kit 42): o kit 43 não
   tinha rodado.
+
+- 2026-12-02 — Log 27 (kit 43, 0184 com `sweette=1`): o portão do TE funciona
+  como planejado. Em 3900 cópias, o bit de ocioso apareceu antes de todas,
+  sem nenhum estouro de tempo; espera média de 1,3 ms e máxima de 6,6 ms.
+  Isso bate com uma transferência para o painel de ~6,6 ms em cada quadro de
+  16,7 ms. A trava da GPU nunca foi segurada nem esperada por mais de 24 ms
+  no boot inteiro, e nenhuma linha "long" apareceu.
+  **Correção:** os valores `lock max`/`job max` do S21DRM são em
+  nanossegundos. As "esperas de 7,1 s e 16,8 s" citadas desde o log 22 (aqui,
+  no NOTES do fork, nos textos do 0181/0184 e no problema 19 do tracker) eram
+  7,1 ms e 16,8 ms, uma cópia de tela. Corrigido nos arquivos (fork
+  `136782b`); o tracker será corrigido no próximo script. A travada do Safari
+  continua sem causa conhecida. GL: 13,6-14,2 ms por quadro (kit 42: 9,8);
+  esta sessão esquentou carregando (4 vezes "HOT" entre 140 e 160 s) e a
+  espera do TE acontece com a trava da GPU segurada. Falta saber pelo
+  usuário: as listras sumiram? As animações pularam quadros (um TE que cai
+  durante a cópia é pulado)? Novos: crash do identityservices (SIGBUS, ~24 s)
+  e do Ajustes (SIGSEGV, 150,7 s).
