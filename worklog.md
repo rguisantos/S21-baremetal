@@ -5215,3 +5215,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 - 2026-12-02 — Kit 43 (`10212932…`): kernel `70973ba7…` (0184, conferido pelo
   hash e pelas marcas `gpucomp te: on` e `long %s: %s` no binário), 8 núcleos,
   `--ram-mb 4096`, `sweette=1`; linha de comando com 481 bytes.
+
+- 2026-12-02 — Tracker: `iosonand-perf-20261202.sh` rodou no Termux sem
+  erro: `gpu` (histórico 1722), `thermal` → in-progress (1723), registro da
+  GPU 76-102 (9,8-13,1 ms por quadro), problema 16 → fixed, problema 19 novo
+  (travada rara ao abrir o Safari), melhor resultado do fork 768 (8 núcleos,
+  4 GB) e atualização 44 na página do aparelho. Textos já velhos que ficam
+  para o próximo script: a causa do 16 ainda diz que o 0183 não foi
+  confirmado, e a do 18 diz o mesmo do 0182 (ambos confirmados nos logs
+  24-26). O log copiado nesta rodada ainda era o 26 (kit 42): o kit 43 não
+  tinha rodado.
