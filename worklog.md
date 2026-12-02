@@ -5263,3 +5263,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   com o que o 0184 fez, melhor resultado do fork s21xnu e a linha de resumo do
   aparelho (`device-set --best-result`; se o tracker recusar, o script avisa e
   segue).
+
+- 2026-12-02 — Tracker: `iosonand-fix-20261202.sh` rodou sem erro. GPU
+  (histórico 1725, kits 37-43), problemas 19 (título e causa corrigidos), 16
+  (causa corrigida) e 18 (o que o 0184 fez) atualizados; melhor resultado do
+  fork s21xnu (id 769) e a linha de resumo do aparelho (`device-set
+  --best-result`, aceito para o mantenedor). O "status: unknown" do aparelho
+  não tem opção no `device-set`.
