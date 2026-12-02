@@ -99,7 +99,10 @@ jobs:
             *+0x*)
               img=${a%%+0x*}; off=${a##*+0x}
               # a linha do dylib: endereço do __TEXT e caminho; o nome da imagem é o fim do caminho
-              base=$(grep -E "/${img}\$" /tmp/dylibs.txt | grep -Eo '0x[0-9a-fA-F]{9,}' | head -1)
+              # o __TEXT da imagem, do cabeçalho Mach-O que o ipsw imprime
+              "$ipsw" dsc macho "$dsc" "$img" > /tmp/macho.txt 2>&1 || true
+              base=$(grep -m1 -E "__TEXT" /tmp/macho.txt | grep -Eo '0x1[0-9a-fA-F]{8}' | head -1)
+              [ -n "$base" ] || head -12 /tmp/macho.txt
               if [ -z "$base" ]; then echo "$a  (imagem não encontrada)"; continue; fi
               addr=$(printf '0x%x' $(( base + 0x$off )))
               printf '%s = %s  ' "$a" "$addr"

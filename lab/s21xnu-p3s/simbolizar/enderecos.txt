@@ -11,3 +11,4 @@ QuartzCore+0x182078
 QuartzCore+0xa3448
 QuartzCore+0x6bafc
 QuartzCore+0x54bf8
+# (reexecução: base do __TEXT pelo ipsw dsc macho)
