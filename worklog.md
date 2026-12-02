@@ -5095,3 +5095,11 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   viu). Fork 0178/0179 (os 0146/0147 do S21+, sem mudanças) e 0180 (os
   limites e a recuperação de tabelas da GPU do S21+). Kernel `bb8041c3…`
   (run 46923995230).
+
+- 2026-12-02 — Kit 37 (log 21): **a interface do iOS desenhada pela GPU.**
+  Com o 0178, o backboardd não trava mais: ele desenha pela Mali-G78 com o
+  Mesa, quadro após quadro (mais de 780 no log), em cerca de 22 ms por quadro
+  depois de 600 quadros. Os ícones vêm das texturas certas. Você: "funcionou
+  ok". Um limite apareceu: a memória das tabelas de página da GPU encheu
+  (`pool exhausted: used=256 of 256`, depois `bo map failed`). O kit 38 sobe
+  com `mali_pages=512`, o máximo da janela de 2 MiB, como no S21+.
