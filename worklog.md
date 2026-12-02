@@ -5254,3 +5254,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   HW_TE_CNT anda com o gatilho mascarado, o que mede se a máscara pula
   atualizações do painel (engasgo). Kit 44 = kit 43 + 0185, mesmos
   parâmetros.
+
+- 2026-12-02 — Tracker: página do aparelho conferida. Evidência nova em
+  `docs/references/tracker-s21u-20261202-te.md` (`aabd16e`): kit 43/log 27
+  e a correção ns/s. Script `lab/s21xnu-p3s/tracker/iosonand-fix-20261202.sh`
+  (rodar no Termux): detalhe da GPU (0184 já rodou), problema 19 com título e
+  causa corrigidos (16,8 ms, não 16,8 s), causa do 16 corrigida, causa do 18
+  com o que o 0184 fez, melhor resultado do fork s21xnu e a linha de resumo do
+  aparelho (`device-set --best-result`; se o tracker recusar, o script avisa e
+  segue).
