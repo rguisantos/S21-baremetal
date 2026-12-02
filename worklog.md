@@ -5076,3 +5076,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   este kernel não tem. Fork 0177 (`883491b`) publica um `IONetworkStack`
   mínimo. O registro do wifid agora fica só aos 30 e aos 100 s, para não
   empurrar o começo do log para fora.
+
+- 2026-12-02 — Kit 36 (log 19): **menu de Wi-Fi resolvido.** O configd abre
+  o `IONetworkStack` do 0177 (`netstack: opened by pid 35`), e o wifid fala
+  com o en0 aos 22,3 s e começa a procurar redes aos 23,2 s (antes, 313 s).
+  O driverkitd não morre mais: o 0174 subiu o limite dele de 6 para 32 MB.
+  O loop de crash do AegirPoster também sumiu. A GPU ainda não foi testada
+  (`drop: no pack`).
