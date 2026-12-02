@@ -87,7 +87,9 @@ jobs:
           ls /mnt/w/sys/root/System/Library/Caches/com.apple.dyld/ || find /mnt/w/sys -maxdepth 6 -name 'dyld_shared_cache_arm64*' | head
       - name: Simbolizar
         run: |
-          dsc=$(find /mnt/w/sys -name 'dyld_shared_cache_arm64' | head -1)
+          # o do sistema, não o do DriverKit (/System/DriverKit/... tem outro cache)
+          dsc=$(find /mnt/w/sys -path '*/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64' -not -path '*DriverKit*' | head -1)
+          echo "cache: $dsc"
           [ -n "$dsc" ] || { echo "::error::cache não encontrado"; exit 1; }
           ipsw=ipsw-tool
           while read -r a; do

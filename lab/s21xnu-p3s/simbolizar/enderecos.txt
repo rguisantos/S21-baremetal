@@ -1,4 +1,4 @@
 # Endereços da dyld_shared_cache (20H392) a simbolizar, sem o slide: as pilhas
 # "tw ... bt:" do fork 0171. Um push que muda este arquivo roda
 # .github/workflows/simbolizar.yml. Linhas com # são ignoradas.
-c180300000
+c180300100
