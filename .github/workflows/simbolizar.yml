@@ -62,7 +62,8 @@ jobs:
           [ -n "$ENDERECOS" ] || ENDERECOS=$(grep -v '^#' lab/s21xnu-p3s/simbolizar/enderecos.txt | tr '\n' ' ')
           lista=$(printf '%s' "$ENDERECOS" | tr ',' ' ' | tr -s ' ' '\n' | sed -e 's/^[cC]//' -e 's/^0[xX]//' | grep -v '^$' || true)
           [ -n "$lista" ] || { echo "::error::nenhum endereço"; exit 1; }
-          printf '%s\n' "$lista" | grep -Eqv '^[0-9a-fA-F]{6,16}$' && { echo "::error::endereço que não é hex"; exit 1; }
+          # endereço em hex, ou Imagem+0xDESLOCAMENTO (o formato das linhas "crash:" do kernel)
+          printf '%s\n' "$lista" | grep -Eqv '^([0-9a-fA-F]{6,16}|[A-Za-z0-9_.-]+\+0x[0-9a-fA-F]{1,8})$' && { echo "::error::entrada que não é endereço nem Imagem+0xN"; exit 1; }
           printf '%s\n' "$lista" | sort -u > /tmp/enderecos.txt
           wc -l < /tmp/enderecos.txt
       - name: IPSW e o cache do SystemOS
@@ -92,11 +93,27 @@ jobs:
           echo "cache: $dsc"
           [ -n "$dsc" ] || { echo "::error::cache não encontrado"; exit 1; }
           ipsw=ipsw-tool
+          "$ipsw" dsc info "$dsc" --dylibs > /tmp/dylibs.txt 2>&1 || true
           while read -r a; do
-            printf '0x%s  ' "$a"
-            "$ipsw" dsc a2s "$dsc" "0x$a" 2>&1 | tail -2 | tr '\n' ' '
-            echo
+            case "$a" in
+            *+0x*)
+              img=${a%%+0x*}; off=${a##*+0x}
+              # a linha do dylib: endereço do __TEXT e caminho; o nome da imagem é o fim do caminho
+              base=$(grep -E "/${img}\$" /tmp/dylibs.txt | grep -Eo '0x[0-9a-fA-F]{9,}' | head -1)
+              if [ -z "$base" ]; then echo "$a  (imagem não encontrada)"; continue; fi
+              addr=$(printf '0x%x' $(( base + 0x$off )))
+              printf '%s = %s  ' "$a" "$addr"
+              "$ipsw" dsc a2s "$dsc" "$addr" 2>&1 | tail -2 | tr '\n' ' '
+              echo
+              ;;
+            *)
+              printf '0x%s  ' "$a"
+              "$ipsw" dsc a2s "$dsc" "0x$a" 2>&1 | tail -2 | tr '\n' ' '
+              echo
+              ;;
+            esac
           done < /tmp/enderecos.txt | tee /tmp/simbolos.txt
+          grep -m3 -E "IOSurface$|QuartzCore$" /tmp/dylibs.txt || head -5 /tmp/dylibs.txt
       - name: Limpeza
         if: always()
         run: |
