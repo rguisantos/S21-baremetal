@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 90
     env:
       APFS_FUSE_COMMIT: 66b86bd525e8cb90f9012543be89b1f092b75cf3
-      IPSW_TOOL: github.com/blacktop/ipsw/cmd/ipsw@v3.1.758
+      IPSW_TOOL_TAG: v3.1.758
       IPSW_URL: https://updates.cdn-apple.com/2025FallFCS/fullrestores/122-77006/1158E502-D76D-4226-AA06-ED5E30CD1111/iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw
       IPSW_SIZE: "6171035648"
       IPSW_SHA256: ece1194f7e233e9109c5790a8d23a4564a10a254e15ec5b09978a343265568fb
@@ -49,8 +49,13 @@ jobs:
           cmake -S /tmp/apfs-fuse -B /tmp/apfs-fuse/build -DCMAKE_BUILD_TYPE=Release
           cmake --build /tmp/apfs-fuse/build -j"$(nproc)"
           sudo install -m 755 /tmp/apfs-fuse/build/apfs-fuse /usr/local/bin/apfs-fuse
-          go install "$IPSW_TOOL"
-          "$(go env GOPATH)/bin/ipsw" version
+          # o módulo não tem /v3 no caminho: go install @tag recusa; compila do tag
+          git init -q /tmp/ipsw-src
+          git -C /tmp/ipsw-src fetch -q --depth 1 https://github.com/blacktop/ipsw "refs/tags/$IPSW_TOOL_TAG:refs/tags/$IPSW_TOOL_TAG"
+          git -C /tmp/ipsw-src checkout -q "$IPSW_TOOL_TAG"
+          (cd /tmp/ipsw-src && go build -o /tmp/ipsw-tool ./cmd/ipsw)
+          sudo install -m 755 /tmp/ipsw-tool /usr/local/bin/ipsw-tool
+          ipsw-tool version
       - name: Endereços
         run: |
           # só hex: qualquer outra coisa para aqui
@@ -84,7 +89,7 @@ jobs:
         run: |
           dsc=$(find /mnt/w/sys -name 'dyld_shared_cache_arm64' | head -1)
           [ -n "$dsc" ] || { echo "::error::cache não encontrado"; exit 1; }
-          ipsw="$(go env GOPATH)/bin/ipsw"
+          ipsw=ipsw-tool
           while read -r a; do
             printf '0x%s  ' "$a"
             "$ipsw" dsc a2s "$dsc" "0x$a" 2>&1 | tail -2 | tr '\n' ' '
