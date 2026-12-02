@@ -5118,3 +5118,20 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   da trava acima de 100 ms vai para o log (`long hold: ...`), para o próximo
   teste mostrar se sobrou alguma e de onde vem. `sweetmalilock=0` volta ao
   comportamento antigo. Kit 39 = kit 38 + 0181.
+
+- 2026-12-02 — Kit 39 (log 23): **o 0181 funcionou; apareceram mais duas
+  causas.** Não há mais posse longa da trava da GPU ao criar ou importar
+  buffers. Sobrou uma: liberar um buffer de tela cheia segurava a trava por
+  ~200 ms (`long hold: destroy ... 197-226 ms`), porque a verificação "a
+  tabela de páginas ficou vazia?" relia a tabela inteira a cada página
+  liberada (memória lenta de dispositivo). E a sessão toda rodou com os
+  clocks travados no mínimo: o registrador de temperatura da bateria guarda
+  o último valor do Android (48,8 °C, de uma carga quente) e o iOS não o
+  atualiza, então o nível térmico 3 ficou ligado o tempo inteiro (CPU ~1 GHz,
+  GPU 130 MHz; trabalho da GPU 4x mais lento que no log 22). Você viu de novo
+  a faixa preta sobre o relógio no Fotos e listras horizontais rápidas nas
+  animações. Fork 0182 (uma temperatura de bateria parada por 2 min deixa de
+  limitar os clocks; os limites pelos sensores do próprio SoC continuam) e
+  0183 (a verificação começa ao lado da entrada liberada). Kit 40 = kit 39 +
+  0182 + 0183; kit 40b = o mesmo com os 8 núcleos (`cpus=8`); hoje o iOS usa
+  4 núcleos, que são os 4 Cortex-A55 (os pequenos), e 2 GB dos 12 GB de RAM.
