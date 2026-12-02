@@ -28,7 +28,7 @@ e no [`worklog.md`](worklog.md).
 | Toque e botões | ✅ funciona | Touch `sec_ts`; Vol+ e Vol− por 3 s reiniciam na recovery |
 | Bateria | ✅ funciona | Porcentagem e estado de carga no iOS (leitura do MAX77705) |
 | Armazenamento | ✅ funciona | Leitura e escrita na raiz do iOS; ajustes persistem entre boots |
-| GPU (Mali-G78) | 🟡 em andamento | A GPU copia o quadro; imagem em 1125×2436 centralizada, tela cheia ainda pela CPU |
+| GPU (Mali-G78) | 🟡 em andamento | 2D (gpucomp) funciona; OpenGL ES/Panfrost via shim `eagl` (patch 0168) é o próximo passo; Metal é o objetivo final |
 | Wi-Fi (BCM4389) | 🟡 em andamento | Firmware sobe, scan lista as redes e o join associa. Com 511 buffers de recepção (fork 0163, kit 28) chega o primeiro quadro, a mensagem 1 do handshake WPA2; logo depois da resposta o firmware trava (`TRAP 4`). O fork 0164 (kit 29, a testar) trata essa hipótese |
 | CPU / desempenho | 🟡 em andamento | 4 núcleos estáveis com DVFS e GPU; 8 núcleos reiniciam após o desbloqueio |
 | Temperatura | 🟡 em andamento | Limite térmico lido do carregador; aquece em uso contínuo |

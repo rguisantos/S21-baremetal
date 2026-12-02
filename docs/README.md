@@ -7,7 +7,8 @@
 | [guia-aparelho-p3s.md](guia-aparelho-p3s.md) | Passo a passo no aparelho: backup, desbloqueio, Fox, KernelSU, troca pelo celular |
 | [s21xnu-raiz-ios-p3s.md](s21xnu-raiz-ios-p3s.md) | Raiz do iOS no fim da userdata, CI da raiz, tela inicial, escritas |
 | [xnu-s21xnu-p3s.md](xnu-s21xnu-p3s.md) | Kit XNU no p3s: contrato de hardware, boot.img pelo S-Boot, patches |
-| [s21xnu-wifi-bcm4389-hzc2.md](s21xnu-wifi-bcm4389-hzc2.md) | Wi-Fi BCM4389: firmware, NVRAM, CLM e driver |
+| [s21xnu-wifi-bcm4389-hzc2.md](s21xnu-wifi-bcm4389-hzc2.md) | Wi-Fi BCM4389: firmware, NVRAM, CLM, driver |
+| [s21xnu-gpu-opengl-p3s.md](s21xnu-gpu-opengl-p3s.md) | GPU: OpenGL ES/Panfrost (shim `eagl`) no p3s; Metal é o objetivo final |
 | [s21xnu-spen-p3s.md](s21xnu-spen-p3s.md) | S Pen (Wacom W9020) |
 | [kernel-ksu.md](kernel-ksu.md) | Kernel Android com KernelSU Next |
 | [estudo-oneios-p3s.md](estudo-oneios-p3s.md) | Estudo do OneiOS (alternativa avaliada) |
