@@ -5145,3 +5145,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   ~23 s, relógio pelo RTC). Este ambiente não alcança o tracker (proxy
   recusa), então o envio é feito no aparelho com a chave digitada lá.
   Kits 40/41/42 (kernel `83e79d05…`): `9adfbc6a…`, `9caf70a8…`, `7b5857eb…`.
+
+- 2026-12-02 — Tracker atualizado pelo script no Termux (19:05 UTC): `gles`
+  unknown → works (histórico 1706), `gpu` in-progress → works (1707), `wifi`
+  continua works com o detalhe novo (1708); registro da GPU `gles` (Mesa
+  Panfrost, 51-54 fps de tempo de render, nota explícita); problemas de GPU
+  abertos 16 (travadinhas, slow), 17 (faixa preta no Fotos, black-ui) e 18
+  (listras, artifacts); melhor resultado do repositório atualizado. Tudo lido
+  de volta pelo próprio script. Quando o kit 40 confirmar o 0183, o problema
+  16 pode ir para `fixed` (`gpu-issue-set s21-ultra-5g 16`).
