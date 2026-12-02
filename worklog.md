@@ -5103,3 +5103,18 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   ok". Um limite apareceu: a memória das tabelas de página da GPU encheu
   (`pool exhausted: used=256 of 256`, depois `bo map failed`). O kit 38 sobe
   com `mali_pages=512`, o máximo da janela de 2 MiB, como no S21+.
+
+- 2026-12-02 — Kit 38 (log 22): **mali_pages=512 resolveu o limite.** Nenhum
+  `pool exhausted` nem `bo map failed` em mais de 3400 quadros; 18,4 ms por
+  quadro em média depois de 3000 quadros, 19,4 ms depois de 3400. Você: "está
+  rápido", com travadinhas ao abrir alguns aplicativos e uma área preta em
+  volta do relógio no Fotos que sumiu ao reabrir. O log mostra a travada: um
+  envio de trabalho à GPU esperou 7,1 s e depois 16,8 s pela trava do driver
+  (`S21DRM: timing ... lock max=16779538 ns`). Causa provável: criar um buffer
+  da GPU (11,5 MB de memória fixa zerada para uma tela cheia) e fixar as
+  páginas de uma IOSurface eram feitos com essa trava segurada, e isso pode
+  esperar segundos por memória livre justo quando um app abre. Fork 0181: esse
+  trabalho de memória agora acontece antes de pegar a trava, e qualquer posse
+  da trava acima de 100 ms vai para o log (`long hold: ...`), para o próximo
+  teste mostrar se sobrou alguma e de onde vem. `sweetmalilock=0` volta ao
+  comportamento antigo. Kit 39 = kit 38 + 0181.
