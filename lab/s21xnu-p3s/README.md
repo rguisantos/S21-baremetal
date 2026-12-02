@@ -14,7 +14,6 @@ geral e estado em [`README.md`](../../README.md) da raiz.
 | `storage/ci_ios_root.sh`, `ipsw_members.py` | Raiz do iOS a partir do IPSW (usado pelo CI) |
 | `storage/ios_root_write.py` | Grava e confere a raiz no fim da userdata |
 | `wifi/wifi_fw_write.py` | Grava o blob de firmware do Wi-Fi no trecho do iOS |
-| `xnu/0168-s21-p3s-eagl-backboardd-env.patch`, `xnu/verify_eagl_0168.py` | Shim EAGL/Panfrost no backboardd (OpenGL ES; Metal futuro) |
 | `tracker/iosonand-s21u.sh` | Registra o port no tracker iOSOnAnd (roda na máquina do usuário) |
 
 Os testes (`test_*.py`) rodam no workflow `baseline.yml`.

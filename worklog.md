@@ -4949,9 +4949,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 - 2026-12-02 — GPU: primeiro caminho 3D planejado (OpenGL ES/Panfrost).
   O vídeo atual é 2D (`gpucomp`/`fb scaler`); o S21+ (`testing-mesa-port`)
   injeta `libs21eagl.dylib` no backboardd (patches 0145/0148) e o
-  CoreAnimation do iOS 16 cai em OpenGL ES/Panfrost. Patch 0168 no fork
-  (quatro arquivos: `bsd/conf/files`, `bsd/dev/s21_eagl.c`,
-  `bsd/kern/kern_exec.c`, `bsd/kern/sweet_amfi.c`) e
-  `verify_eagl_0168.py`; o dylib Mesa/Panfrost vai para o rootfs com hash a
-  fixar. Metal é o objetivo final; o caminho OpenGL é a primeira etapa 3D e a
-  base Mesa/Panfrost/IOKit é reutilizável. Não executado no aparelho.
+  CoreAnimation do iOS 16 cai em OpenGL ES/Panfrost. O patch do p3s é o
+  **0169 no fork** (quatro arquivos: `bsd/conf/files`, `bsd/dev/s21_eagl.c`,
+  `bsd/kern/kern_exec.c`, `bsd/kern/sweet_amfi.c`), ainda não compilado; o
+  dylib Mesa/Panfrost (fonte `tools/linux-mesa-ios/eagl`, MIT) precisa de um
+  passo de workflow (`build-ios-mesa.sh` não é executado aqui). Metal é o
+  objetivo final; o caminho OpenGL é a primeira etapa 3D e a base
+  Mesa/Panfrost/IOKit é reutilizável. Não executado no aparelho.
