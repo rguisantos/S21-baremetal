@@ -60,6 +60,12 @@ MACHO_MAGIC = b"\xcf\xfa\xed\xfe"
 # no binário, então só esta tabela diz se o kernel tem a correção do HID
 KERNELS = HERE.parent.parent / "docs" / "references" / "s21xnu-fork-kernels.json"
 UFS_MAP_MAX = 8192                      # "SWEET UFS: extent cap 8192"
+# RAM do XNU: janela a partir de 0x8c0000000 (HIGH_PHYS_BASE do mkadt), 2048 MiB por padrão. O maior trecho
+# contínuo de "System RAM" no banco alto do aparelho é 0x89a800000-0xa0bffffff (/proc/iomem do Android no
+# SM-G998B, 02/12/2026); a janela tem de terminar antes de 0xa0c000000. --ram-mb maior passa --mem-size ao mkadt
+# (0005-p3s-mkadt-mem-size.patch); o padrão gera a mesma ADT de antes.
+RAM_BASE, RAM_END, RAM_MB_DEFAULT = 0x8c0000000, 0xa0c000000, 2048
+PATCH5 = HERE / "0005-p3s-mkadt-mem-size.patch"
 # touch_ts=1: liga o driver de toque sec_ts (0094); sem ele o SweetHIDTouch abre
 # mas nunca recebe toques (p3s, 30/11). Pinos, endereço 0x48 e LDOs do p3s
 # iguais aos do t2s (docs/references/s21xnu-board-contract-p3s-t2s-r22-20261127.json)
@@ -251,7 +257,7 @@ def prepare(stock_boot, stock_vendor, shim, payload, kernel, lab_key_pem, out, e
 
 
 def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=None, d22ap=None, gui=False,
-                 ufshs=False, mali=False, extra_args="", mapw=None):
+                 ufshs=False, mali=False, extra_args="", mapw=None, ram_mb=RAM_MB_DEFAULT):
     """Shim, ADT e payload a partir do clone fixado + série do fork (usa o toolchain de verify_p3s_profile)."""
     vp.pinned_clone(s21xnu)
     tree = tmp / "s21xnu"
@@ -273,6 +279,7 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
     # 0004: trigger do DECON0 desmascarado antes do loader (a tela do XNU
     # depende disso) e reset do shim pelo PMU; observados no aparelho em 27/11
     subprocess.run(["patch", "-p1", "--batch", "-s", "-i", str(kit.PATCH4)], cwd=tree, check=True)
+    subprocess.run(["patch", "-p1", "--batch", "-s", "-i", str(PATCH5)], cwd=tree, check=True)
     shim = vp.build_shim(tree, "p3s", vp.cross_env(str(tmp)))
     kernel = pathlib.Path(kernel_path).read_bytes()
     check_kernel(kernel)
@@ -312,6 +319,11 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
         # 2 MiB do topo da RAM para a GPU e diz o endereço (gpu_scratch=)
         kit.need(with_root, "--mali só com a raiz do iOS")
         adt_cmd.append("--gpu-scratch")
+    kit.need(1024 <= ram_mb and ram_mb % 2 == 0, "--ram-mb: pelo menos 1024 e par")
+    kit.need(RAM_BASE + ram_mb * 0x100000 <= RAM_END, "--ram-mb %d passa do fim da RAM contínua (0x%x): máximo %d" %
+             (ram_mb, RAM_END, (RAM_END - RAM_BASE) // 0x100000))
+    if ram_mb != RAM_MB_DEFAULT:
+        adt_cmd.append("--mem-size=0x%x" % (ram_mb * 0x100000))
     r = subprocess.run(adt_cmd, cwd=tree, env=env, check=True, capture_output=True, text=True)
     if mali:
         found = [w for w in r.stderr.split() if w.startswith("gpu_scratch=0x")]
@@ -325,7 +337,7 @@ def build_inputs(s21xnu, kernel_path, filefrag, cpus, sweetwifi, tmp, ios_root=N
         args = " ".join(w for w in args.split() if w.split("=")[0] not in keys) + " " + " ".join(extra_args.split())
     subprocess.run([sys.executable, "tools/mkpayload.py", str(pathlib.Path(kernel_path).resolve()), str(adt),
                     str(payload), "--cmdline", args], cwd=tree, check=True, stdout=subprocess.DEVNULL)
-    extra.update(cmdline=args, sweetwifi=sweetwifi, cpus=cpus, adt_sha256=kit.sha(adt.read_bytes()))
+    extra.update(cmdline=args, sweetwifi=sweetwifi, cpus=cpus, ram_mb=ram_mb, adt_sha256=kit.sha(adt.read_bytes()))
     return shim, payload.read_bytes(), kernel, extra
 
 
@@ -346,6 +358,8 @@ def main(argv=None):
     ap.add_argument("--d22ap-adt", help="DeviceTree do D22AP (workflow DeviceTree D22AP); dá o /product da ADT")
     ap.add_argument("--sweetwifi", type=int, default=0)
     ap.add_argument("--cpus", type=int, default=1)
+    ap.add_argument("--ram-mb", type=int, default=RAM_MB_DEFAULT,
+                    help="RAM do XNU em MiB a partir de 0x8c0000000 (padrão 2048; máximo até 0xa0c000000)")
     ap.add_argument("--lab-key", help="PEM RSA4096 (o mesmo da sonda); sem ele, gera um em OUT/lab-key.pem")
     ap.add_argument("--vendor-boot", help="vendor_boot.img cru do aparelho, quando não é o stock "
                     "(variante fixada em docs/references/vendor-boot-variants-p3s.json)")
@@ -361,7 +375,7 @@ def main(argv=None):
             ios_root = json.loads(pathlib.Path(a.ios_root).read_text()) if a.ios_root else None
             shim, payload, kernel, extra = build_inputs(a.s21xnu, a.kernel, a.filefrag, a.cpus, a.sweetwifi, tmp,
                                                         ios_root, a.d22ap_adt, a.gui, a.ufshs, a.mali, a.extra_args,
-                                                        a.escrita)
+                                                        a.escrita, a.ram_mb)
             extra["vendor_boot_variant"] = variant
             key = pathlib.Path(a.lab_key) if a.lab_key else tmp / "lab-key.pem"
             if not a.lab_key:

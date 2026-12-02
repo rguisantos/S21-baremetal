@@ -4945,3 +4945,273 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   de um trap, ioctls falham na hora em vez de esperar 2 s; o trap é
   decodificado (trap_t e textos para onde registradores/pilha apontam).
   Build run 46778439209.
+
+- 2026-12-01 — Kit 29 (0164): igual ao kit 28. A mensagem 1 chegou e foi
+  respondida, nenhuma conclusão de envio, e o firmware travou (`TRAP 4`); a
+  prioridade não era a causa. O `trap_t` decodificado tem pc = lr = r6 = r7
+  num endereço de código, então o `pc` do console pode ser uma segunda falha
+  do próprio tratador. Duas lacunas em relação ao bcmdhd: o flow ring era
+  criado para `join_bss.bssid`, que fica zerado num join para "qualquer AP"
+  se o `WLC_GET_BSSID` não responde (e a resposta nunca era registrada); e o
+  driver pede dados estendidos de trap sem dar `host_trap_addr`. Fork 0166
+  (`3716488`): endereço do AP pelo `WLC_GET_BSSID` ou pelo evento de link,
+  registrado, sem flow ring se continuar zero; endereço do autenticador pela
+  origem dos quadros EAPOL; buffer de trap de 4096 bytes; item do flow ring
+  registrado em hex. Build run 46791859980.
+
+- 2026-12-01 — Kit 30 (0166): o endereço do AP veio certo do
+  `WLC_GET_BSSID`, então o destino zerado não era a causa. O item da mensagem
+  2 confere com o `host_txbuf_post_v1` (fase, época, 802.3, um segmento,
+  121 bytes). O buffer de trap funcionou: 173 bytes de dados estendidos com o
+  mesmo `trap_t`, a pilha (endereços de código do firmware) e o código de
+  trap 1. Continua sem conclusão de envio, e o trap só aparece no primeiro
+  ioctl depois da espera. Fork 0167 (`28b6934`): vigia o flow ring, as
+  conclusões de envio e a flag de TRAP durante a espera, com o tempo desde o
+  envio. Build run 46798118291. Para desmontar os endereços da pilha falta o
+  binário do firmware (só na sessão, nunca no git).
+
+- 2026-12-02 — Firmware do Wi-Fi desmontado (binário `234e3abe…` só na
+  sessão, nunca no git). O trap é uma parada proposital: a função em
+  `0x2da448` (chamada de `0x2dc75c`, que está na pilha do trap) mede a folga
+  à frente do pacote e, se faltar, registra um evento e cai em `0x261230`
+  (`str r3,[r3]` com r3 = 0, a escrita no endereço 0 de todos os traps). A
+  mesma função testa o tipo `0x888e` (EAPOL). O `cap` do firmware lista
+  `host_sfhllc`, e com isso o bcmdhd 4389 (compilado com `HOST_SFH_LLC`)
+  manda todo quadro já convertido no host: 802.3 + LLC/SNAP, flag `0x10` no
+  item, `data_buf` no começo do quadro inteiro. Fork 0168 (`4c1d314`) faz o
+  mesmo quando o firmware oferece `host_sfhllc`. Kit 31 (0167, kernel
+  `6b66341a`) segue pronto para medir o tempo do trap. Build run
+  46806300996.
+
+- 2026-12-02 — Kit 32 (0168, kernel `e4a2cfea…`, boot.img `2587e476…`):
+  **handshake WPA2 completo**. `host_sfhllc` detectado; as mensagens 2 e 4
+  saíram com a flag `0x11` e tiveram conclusão de envio (status 0), sem
+  trap; chaves instaladas (par e grupo), `W6 PASS: joined (-44 dBm,
+  2462 MHz)`, en0 com link. Tráfego real em seguida: ARP, IPv6, IPv4 (um
+  quadro de 328 bytes, provável resposta DHCP); cerca de 10.300 quadros
+  enviados e 7.900 recebidos (≈5 MB) em poucos minutos, nenhum descartado.
+  No aparelho: ícone de Wi-Fi, "conectado, sem Internet", e o Safari não
+  abriu o Google. A rede é de hotel (pode ter portal de login). O log do
+  kernel não mostra IP, DNS nem TCP; falta saber onde para. A tela de Wi-Fi
+  dos Ajustes ainda leva cerca de 2 min para abrir.
+
+- 2026-12-02 — O relógio do iOS começava em 1970 a cada boot (não há fonte
+  de hora), e o ajuste manual se perde ao reiniciar; com a data errada, todo
+  HTTPS falha. A rede do hotel não tem portal. Fork 0169 (`23d6613`): lê o
+  RTC do PMIC S2MPS23 pelo ACPM (tipo 2, o mesmo canal das teclas), como o
+  `rtc-s2mps23.c` da Samsung (pedido RUDR, registros 0x05-0x0B, UTC), e
+  acerta o calendário no boot antes do launchd. Só leitura. Build run
+  46812934368, kernel `70bd6ef8…`.
+
+- 2026-12-02 — Kit 32 de novo (log 15), com a data e a hora acertadas à
+  mão: **Wi-Fi com internet**. O Safari abriu `http://neverssl.com`,
+  `https://www.google.com` e o site da Apple (páginas em branco, mas com
+  algumas imagens no site da Apple). O log mostra cerca de 35.000 quadros
+  recebidos (≈42 MB) e 13.800 enviados, com 454 envios descartados num pico
+  de download (fila de envio cheia). Sem trap. Pendências: a senha da rede
+  não fica salva entre boots, as páginas aparecem em branco, a tela de Wi-Fi
+  demora a abrir e o SoC chegou a 75 °C. O 0169 (relógio) ainda não foi
+  testado.
+
+- 2026-12-02 (madrugada) — Tela de Wi-Fi lenta: nos logs 14 e 15, o wifid
+  faz o primeiro contato com o en0 por volta de 40 s (CARD_CAPABILITIES e os
+  pedidos 96/97, VIRTUAL_IF_ROLE/PARENT, recusados) e depois fica parado até
+  cerca de 300 s (pelo relógio do `gpucomp`), em todo boot. Enquanto isso, os
+  Ajustes não mostram a lista. Depois disso ele refaz o attach inteiro e os
+  scans e o join são rápidos. A causa ainda não aparece no log do kernel.
+  Fork `4a643d4`: 0170 põe o tempo desde o boot nas linhas do Wi-Fi; 0171
+  registra aos 45/100/180/260 s em que cada thread do wifid espera (tipo,
+  timer, continuação e a pilha do usuário, com os endereços da shared cache
+  sem slide); 0172 deixa o scaler aceitar `w30r` (o SpringBoard tinha
+  transferências recusadas). Kernel `6c1ae9a7…` (run 46819136945), nenhum
+  patch novo pulado. Novo workflow `simbolizar.yml`: baixa o IPSW 20H392,
+  monta o SystemOS e traduz os endereços com o `ipsw` (testado: run
+  46822212331). Kit 34 depende do download do kernel pelo usuário.
+
+- 2026-12-02 — Kit 34 (log 17): o **relógio funciona** (`rtc: … 2026-12-02
+  12:48:39`, em UTC; o iOS mostra a hora local, e com "Automático" ligado
+  ela continua certa depois de conectar). As transferências `w30r` do
+  SpringBoard agora passam, mas as páginas do Safari continuam em branco.
+  **Causa da demora do menu de Wi-Fi achada:** as pilhas do wifid,
+  simbolizadas pelo `simbolizar.yml` (run 46886984268), mostram uma thread
+  em `__wait_for_IOKit_to_quiesce` (SystemConfiguration, chamado por
+  `_SCNetworkInterfaceCopyAllWithPreferences`) e as outras presas nela por
+  `dispatch_sync`. O wifid fala com o en0 aos 16,9 s e só de novo aos
+  313,4 s: ele espera o registro do IOKit ficar quieto. A raiz do registro
+  fica "ocupada" até o daemon do IOKit (`driverkitd` no iOS) se apresentar,
+  e o driverkitd é morto pelo jetsam no boot em todos os logs (14-17):
+  `ns 1 rc 0x7`, limite de memória por processo. Fork `f62bb06`: 0173 libera
+  essa espera aos 30 s se o daemon não apareceu (e registra quem ainda está
+  ocupado); 0174 dá ao driverkitd quatro vezes o limite de memória.
+  O AegirPoster (fundo da tela de bloqueio) entra em loop de crash
+  (`NSInvalidArgumentException`, mais de 50 vezes); fica para depois.
+
+- 2026-12-02 — GPU, com o seu aval: a pasta `tools/linux-mesa-ios` do
+  port do S21+ (jimmycarles, commit `f4de1cf`, MIT) foi copiada para o fork,
+  junto com um workflow `mesa-ios.yml` que só compila. O build deu verde
+  (run 46897465950) e gerou 8 binários arm64: Mesa 26.2.4 com Panfrost (EGL,
+  GLESv2, gallium), `libs21drm`, `libs21eagl` e `s21-gpu-test`. Cinco deles
+  saíram idênticos, byte a byte, aos da versão V33 do S21+. O fork 0175 traz
+  a injeção do `libs21eagl` no backboardd (o patch do PR #131, agora no lugar
+  certo); ele não faz nada até o dylib existir na raiz. Falta decidir como
+  levar os dylibs para a raiz do iOS no celular.
+
+- 2026-12-02 — GPU: caminho para levar os arquivos ao celular sem uma raiz
+  nova. Fork 0176 (`33edfbd`): com o boot-arg `s21drop=BLOCO`, o kernel lê
+  um pacote gravado pelo Android no trecho do iOS (16 MiB depois do fim da
+  imagem, depois do blob do Wi-Fi) e copia cada arquivo para `/usr/bin` da
+  raiz antes do launchd, conferindo o SHA-256 antes e depois. Arquivos que
+  já estão iguais ficam como estão; nada é apagado. O
+  `lab/s21xnu-p3s/gpu/gpu_drop_write.py` monta e grava esse pacote só com os
+  8 arquivos do artefato `mesa-ios-p3s` (hashes fixados), simulando por
+  padrão e gravando com `--confirmar GRAVAR-GPU`. Kernel `073e6c75…`
+  (run 46901638424) com 0173-0176. Bloco do pacote nesta raiz: 54743040.
+
+- 2026-12-02 — Kit 35 (log 18; o começo do log se perdeu, o anel guardou
+  1746 linhas): a partir de 100 s a raiz do IOKit já não está ocupada, mas o
+  wifid continua parado até 314 s. O que ele espera é outra coisa: o
+  InterfaceNamer do configd (código aberto, `ifnamer.c`) só avisa "IOKit
+  quieto" depois de abrir um serviço `IONetworkStack`; sem ele, espera o
+  tempo-limite inteiro de 300 s. Essa classe é do IONetworkingFamily, que
+  este kernel não tem. Fork 0177 (`883491b`) publica um `IONetworkStack`
+  mínimo. O registro do wifid agora fica só aos 30 e aos 100 s, para não
+  empurrar o começo do log para fora.
+
+- 2026-12-02 — Kit 36 (log 19): **menu de Wi-Fi resolvido.** O configd abre
+  o `IONetworkStack` do 0177 (`netstack: opened by pid 35`), e o wifid fala
+  com o en0 aos 22,3 s e começa a procurar redes aos 23,2 s (antes, 313 s).
+  O driverkitd não morre mais: o 0174 subiu o limite dele de 6 para 32 MB.
+  O loop de crash do AegirPoster também sumiu. A GPU ainda não foi testada
+  (`drop: no pack`).
+
+- 2026-12-02 — Kit 36 com o pacote da GPU (log 20): **o Mesa rodou dentro do
+  iOS.** O backboardd carregou a EAGL, criou o contexto OpenGL ES 3.1 na
+  Mali-G78 MC14 (Panfrost) e mandou trabalho para a GPU. Mas travou ao
+  desenhar o primeiro quadro (NULL+0x30). Simbolizado (o `simbolizar.yml`
+  agora aceita `Imagem+0xN`): `IOSurfaceClientGetBulkAttachments`, chamado
+  pelo `wrap_buffer` do QuartzCore a partir do `GLESContext::retain_image`.
+  É o mesmo travamento que o S21+ corrigiu no patch 0146 dele. Depois do
+  limite de tentativas, o backboardd voltou ao modo antigo (a tela que você
+  viu). Fork 0178/0179 (os 0146/0147 do S21+, sem mudanças) e 0180 (os
+  limites e a recuperação de tabelas da GPU do S21+). Kernel `bb8041c3…`
+  (run 46923995230).
+
+- 2026-12-02 — Kit 37 (log 21): **a interface do iOS desenhada pela GPU.**
+  Com o 0178, o backboardd não trava mais: ele desenha pela Mali-G78 com o
+  Mesa, quadro após quadro (mais de 780 no log), em cerca de 22 ms por quadro
+  depois de 600 quadros. Os ícones vêm das texturas certas. Você: "funcionou
+  ok". Um limite apareceu: a memória das tabelas de página da GPU encheu
+  (`pool exhausted: used=256 of 256`, depois `bo map failed`). O kit 38 sobe
+  com `mali_pages=512`, o máximo da janela de 2 MiB, como no S21+.
+
+- 2026-12-02 — Kit 38 (log 22): **mali_pages=512 resolveu o limite.** Nenhum
+  `pool exhausted` nem `bo map failed` em mais de 3400 quadros; 18,4 ms por
+  quadro em média depois de 3000 quadros, 19,4 ms depois de 3400. Você: "está
+  rápido", com travadinhas ao abrir alguns aplicativos e uma área preta em
+  volta do relógio no Fotos que sumiu ao reabrir. O log mostra a travada: um
+  envio de trabalho à GPU esperou 7,1 s e depois 16,8 s pela trava do driver
+  (`S21DRM: timing ... lock max=16779538 ns`). Causa provável: criar um buffer
+  da GPU (11,5 MB de memória fixa zerada para uma tela cheia) e fixar as
+  páginas de uma IOSurface eram feitos com essa trava segurada, e isso pode
+  esperar segundos por memória livre justo quando um app abre. Fork 0181: esse
+  trabalho de memória agora acontece antes de pegar a trava, e qualquer posse
+  da trava acima de 100 ms vai para o log (`long hold: ...`), para o próximo
+  teste mostrar se sobrou alguma e de onde vem. `sweetmalilock=0` volta ao
+  comportamento antigo. Kit 39 = kit 38 + 0181.
+
+- 2026-12-02 — Kit 39 (log 23): **o 0181 funcionou; apareceram mais duas
+  causas.** Não há mais posse longa da trava da GPU ao criar ou importar
+  buffers. Sobrou uma: liberar um buffer de tela cheia segurava a trava por
+  ~200 ms (`long hold: destroy ... 197-226 ms`), porque a verificação "a
+  tabela de páginas ficou vazia?" relia a tabela inteira a cada página
+  liberada (memória lenta de dispositivo). E a sessão toda rodou com os
+  clocks travados no mínimo: o registrador de temperatura da bateria guarda
+  o último valor do Android (48,8 °C, de uma carga quente) e o iOS não o
+  atualiza, então o nível térmico 3 ficou ligado o tempo inteiro (CPU ~1 GHz,
+  GPU 130 MHz; trabalho da GPU 4x mais lento que no log 22). Você viu de novo
+  a faixa preta sobre o relógio no Fotos e listras horizontais rápidas nas
+  animações. Fork 0182 (uma temperatura de bateria parada por 2 min deixa de
+  limitar os clocks; os limites pelos sensores do próprio SoC continuam) e
+  0183 (a verificação começa ao lado da entrada liberada). Kit 40 = kit 39 +
+  0182 + 0183; kit 40b = o mesmo com os 8 núcleos (`cpus=8`); hoje o iOS usa
+  4 núcleos, que são os 4 Cortex-A55 (os pequenos), e 2 GB dos 12 GB de RAM.
+
+- 2026-12-02 — Tracker: evidências da GPU em
+  `docs/references/tracker-s21u-20261202-gpu.md` (`e1a7871`) e o script
+  `lab/s21xnu-p3s/tracker/iosonand-gpu-20261202.sh` para rodar no Termux:
+  `gles` e `gpu` → works, registro da GPU (gles, Mesa Panfrost, 18,4-19,4 ms
+  de GL por quadro no log 22), três problemas de GPU abertos (travadinhas,
+  faixa preta no Fotos, listras) e o detalhe do Wi-Fi atualizado (lista em
+  ~23 s, relógio pelo RTC). Este ambiente não alcança o tracker (proxy
+  recusa), então o envio é feito no aparelho com a chave digitada lá.
+  Kits 40/41/42 (kernel `83e79d05…`): `9adfbc6a…`, `9caf70a8…`, `7b5857eb…`.
+
+- 2026-12-02 — Tracker atualizado pelo script no Termux (19:05 UTC): `gles`
+  unknown → works (histórico 1706), `gpu` in-progress → works (1707), `wifi`
+  continua works com o detalhe novo (1708); registro da GPU `gles` (Mesa
+  Panfrost, 51-54 fps de tempo de render, nota explícita); problemas de GPU
+  abertos 16 (travadinhas, slow), 17 (faixa preta no Fotos, black-ui) e 18
+  (listras, artifacts); melhor resultado do repositório atualizado. Tudo lido
+  de volta pelo próprio script. Quando o kit 40 confirmar o 0183, o problema
+  16 pode ir para `fixed` (`gpu-issue-set s21-ultra-5g 16`).
+
+- 2026-12-02 — Kit 40 (log 24): **0182 e 0183 confirmados.** `chg: battery
+  temp 44.8 C unchanged for 120 s ... no clock cap from it`; nenhum `long
+  hold` mesmo liberando vários buffers de tela cheia. 13,1-14,0 ms de GL por
+  quadro (log 22: 18,4-19,4; log 23 com clocks travados: 42-45); a cópia
+  para a tela caiu para 4 ms. Você: rápido, apps abrem rápido; as listras e a
+  faixa preta no relógio continuam. Os 4 núcleos em uso (os A55) ficam em
+  100% enquanto os A78/X1 sobem o clock à toa: o kit 41 (8 núcleos) é o
+  próximo passo natural. Listras: com a cópia em 4 ms elas ficaram, então a
+  lentidão não era a causa. O painel funciona em modo comando e a DECON envia
+  o framebuffer a cada TE, enquanto a cópia da GPU escreve nele em outro
+  momento (timer de software) e fora de ordem de linhas: uma transferência no
+  meio da cópia manda linhas de dois quadros (hipótese; próximo patch:
+  segurar o gatilho TE durante a cópia ou alternar dois buffers).
+
+- 2026-12-02 — Kit 41 (log 25): **8 núcleos estáveis.** Sem reinício depois
+  do desbloqueio; a sessão passou de 7 min e terminou com Vol+/Vol-. O
+  escalonador põe as threads nos 3 A78 + X1 (`recommended cores 0xf0`, os A55
+  ficam parados). 11,2-13,1 ms de GL por quadro (kit 40: 13,1-14,0).
+  Esquentou carregando: até 92-93 °C nos núcleos grandes, e a proteção pelos
+  sensores do SoC baixou os clocks e o carregamento (500 mA) como devia.
+  Vários processos de extensão/Siri foram encerrados por falta de memória:
+  o kit 42 (4 GB) é o próximo teste.
+
+- 2026-12-02 — Kit 42 (log 26): **4 GB de RAM funcionando.** Os buffers da GPU
+  já vêm de acima do antigo limite de 2 GB, sem erro de memória e sem nenhum
+  processo encerrado (no kit 41 eram vários). 9,8 ms de GL por quadro (41:
+  11,2-13,1; 40: 13,1-14,0); o Wi-Fi sobe em 11 s (era 17 s). Fora do
+  carregador, 60-75 °C e sem limitação térmica. Você: "igual a um foguete da
+  NASA"; travou uma vez ao abrir o Safari e voltou. No log, uma espera de
+  16,8 s pela trava da GPU logo depois de um app compilar shaders novos; o
+  registro de "long hold" não mostra quem segurou (limite de 32 linhas por
+  boot, ou um caminho sem registro). Próximo kernel: registro com horário e
+  sem limite, e o patch do gatilho TE para as listras.
+
+- 2026-12-02 — Fork 0184 (run 46971082273, kernel `70973ba7…`): **cópia para
+  a tela só entre envios do painel.** Com `sweette=1`, a cópia da GPU segura o
+  gatilho TE da DECON (TRIG_CON bit 4), espera um envio em andamento acabar
+  (GLOBAL_CON bit 5, no máximo 17 ms), copia e libera com o pedido de
+  atualização de sombra (SHD_REG_UP_REQ bit 31), como o patch 0004 do lab faz
+  no boot. Layout dos registradores igual ao da DECON do GS101 (Google
+  `cal_9845/regs-decon.h`), cujos bits batem com os que o 0004 achou neste
+  aparelho; o significado do bit de ocioso aqui ainda não está provado (as 8
+  primeiras cópias registram os valores; sem o bit em 32 cópias, a espera é
+  desligada). Também: toda posse da trava da GPU acima de 100 ms e espera
+  acima de 1 s vão para o log com horário e processo, sem o limite de 32
+  linhas. Kit 43 = kit 42 (8 núcleos, 4 GB) + 0184 + `sweette=1`.
+
+- 2026-12-02 — Tracker: evidências dos kits 40-42 em
+  `docs/references/tracker-s21u-20261202-perf.md` (`366da80`) e o script
+  `lab/s21xnu-p3s/tracker/iosonand-perf-20261202.sh` (rodar no Termux):
+  detalhe da GPU atualizado, `thermal` → in-progress, registro da GPU com
+  9,8-13,1 ms por quadro, problema 16 (travadinhas) → fixed, problema novo
+  para a travada rara do Safari, melhor resultado (8 núcleos, 4 GB) e uma
+  atualização de progresso na página do aparelho. Merge dos PRs: o do fork
+  (#4) foi recusado pelo classificador de ações deste ambiente; o #130 ainda
+  espera a revisão automática do head atual (AGENTS.md).
+
+- 2026-12-02 — Kit 43 (`10212932…`): kernel `70973ba7…` (0184, conferido pelo
+  hash e pelas marcas `gpucomp te: on` e `long %s: %s` no binário), 8 núcleos,
+  `--ram-mb 4096`, `sweette=1`; linha de comando com 481 bytes.

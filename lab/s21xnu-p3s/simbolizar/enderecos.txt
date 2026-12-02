@@ -1,0 +1,14 @@
+# Endereços da dyld_shared_cache (20H392) a simbolizar, sem o slide: as pilhas
+# "tw ... bt:" do fork 0171. Um push que muda este arquivo roda
+# .github/workflows/simbolizar.yml. Linhas com # são ignoradas.
+# log 20 (kit 36): crash do backboardd com a EAGL
+libsystem_platform.dylib+0xe70
+IOSurface+0x4ffc
+QuartzCore+0xb365c
+QuartzCore+0xd138c
+QuartzCore+0x1848cc
+QuartzCore+0x182078
+QuartzCore+0xa3448
+QuartzCore+0x6bafc
+QuartzCore+0x54bf8
+# (reexecução: base do __TEXT pelo ipsw dsc macho)
