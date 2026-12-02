@@ -5177,3 +5177,14 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   sensores do SoC baixou os clocks e o carregamento (500 mA) como devia.
   Vários processos de extensão/Siri foram encerrados por falta de memória:
   o kit 42 (4 GB) é o próximo teste.
+
+- 2026-12-02 — Kit 42 (log 26): **4 GB de RAM funcionando.** Os buffers da GPU
+  já vêm de acima do antigo limite de 2 GB, sem erro de memória e sem nenhum
+  processo encerrado (no kit 41 eram vários). 9,8 ms de GL por quadro (41:
+  11,2-13,1; 40: 13,1-14,0); o Wi-Fi sobe em 11 s (era 17 s). Fora do
+  carregador, 60-75 °C e sem limitação térmica. Você: "igual a um foguete da
+  NASA"; travou uma vez ao abrir o Safari e voltou. No log, uma espera de
+  16,8 s pela trava da GPU logo depois de um app compilar shaders novos; o
+  registro de "long hold" não mostra quem segurou (limite de 32 linhas por
+  boot, ou um caminho sem registro). Próximo kernel: registro com horário e
+  sem limite, e o patch do gatilho TE para as listras.
