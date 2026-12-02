@@ -5211,3 +5211,7 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   atualização de progresso na página do aparelho. Merge dos PRs: o do fork
   (#4) foi recusado pelo classificador de ações deste ambiente; o #130 ainda
   espera a revisão automática do head atual (AGENTS.md).
+
+- 2026-12-02 — Kit 43 (`10212932…`): kernel `70973ba7…` (0184, conferido pelo
+  hash e pelas marcas `gpucomp te: on` e `long %s: %s` no binário), 8 núcleos,
+  `--ram-mb 4096`, `sweette=1`; linha de comando com 481 bytes.
