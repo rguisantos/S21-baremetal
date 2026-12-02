@@ -5292,3 +5292,19 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `docs/references/tracker-s21u-20261202-stripes.md` (`d31b168`) e o script
   `lab/s21xnu-p3s/tracker/iosonand-stripes-20261202.sh` (problema 18 →
   fixed, título/causa do 17, detalhe da GPU, atualização na página).
+
+- 2026-12-02 — Itens 1 e 2 do Jesvi-iOS (ideia e método; nenhum código
+  deles): fork 0187 (`a96aae6`, CI `46997244568`). **Térmico em degraus:**
+  a zona de CPU mais quente e a da GPU dão um degrau cada (78/82/86/92 C,
+  soltos 4 C abaixo); cada degrau tira um nível do topo da escada daquele
+  grupo no governador, e só o degrau 4 é o corte total de antes
+  (`sweettsteps=0` volta ao antigo). **Temperatura real da bateria:** no
+  S21 Ultra o termistor não está no ADC do processador (como no S20), e sim
+  no GPADC do PMIC S2MPS23, lido pelo ACPM no canal 14 (DTS do p3s:
+  `battery,thermal_source = ADC`, `adc-temp` = canal 5; driver
+  `s2mps23_adc.c` do kernel da Samsung, Exy2100-LOS `1c0a146`). Cinco
+  leituras, descarta a maior e a menor, tabela da DTS. Ela passa a valer
+  para os níveis térmicos da bateria e para o iOS; o FG TEMP (parado) fica
+  de reserva (`sweetbattadc=0` volta ao antigo). Carregador (canal 4) e
+  porta USB (canal 1) vão para o log uma vez por minuto. Kit 45 = 0186 +
+  0187.
