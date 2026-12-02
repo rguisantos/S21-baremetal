@@ -4994,3 +4994,11 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   abriu o Google. A rede é de hotel (pode ter portal de login). O log do
   kernel não mostra IP, DNS nem TCP; falta saber onde para. A tela de Wi-Fi
   dos Ajustes ainda leva cerca de 2 min para abrir.
+
+- 2026-12-02 — O relógio do iOS começava em 1970 a cada boot (não há fonte
+  de hora), e o ajuste manual se perde ao reiniciar; com a data errada, todo
+  HTTPS falha. A rede do hotel não tem portal. Fork 0169 (`23d6613`): lê o
+  RTC do PMIC S2MPS23 pelo ACPM (tipo 2, o mesmo canal das teclas), como o
+  `rtc-s2mps23.c` da Samsung (pedido RUDR, registros 0x05-0x0B, UTC), e
+  acerta o calendário no boot antes do launchd. Só leitura. Build run
+  46812934368, kernel `70bd6ef8…`.
