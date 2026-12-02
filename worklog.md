@@ -5188,3 +5188,16 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   registro de "long hold" não mostra quem segurou (limite de 32 linhas por
   boot, ou um caminho sem registro). Próximo kernel: registro com horário e
   sem limite, e o patch do gatilho TE para as listras.
+
+- 2026-12-02 — Fork 0184 (run 46971082273, kernel `70973ba7…`): **cópia para
+  a tela só entre envios do painel.** Com `sweette=1`, a cópia da GPU segura o
+  gatilho TE da DECON (TRIG_CON bit 4), espera um envio em andamento acabar
+  (GLOBAL_CON bit 5, no máximo 17 ms), copia e libera com o pedido de
+  atualização de sombra (SHD_REG_UP_REQ bit 31), como o patch 0004 do lab faz
+  no boot. Layout dos registradores igual ao da DECON do GS101 (Google
+  `cal_9845/regs-decon.h`), cujos bits batem com os que o 0004 achou neste
+  aparelho; o significado do bit de ocioso aqui ainda não está provado (as 8
+  primeiras cópias registram os valores; sem o bit em 32 cópias, a espera é
+  desligada). Também: toda posse da trava da GPU acima de 100 ms e espera
+  acima de 1 s vão para o log com horário e processo, sem o limite de 32
+  linhas. Kit 43 = kit 42 (8 núcleos, 4 GB) + 0184 + `sweette=1`.
