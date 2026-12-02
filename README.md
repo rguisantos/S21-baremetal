@@ -6,8 +6,8 @@ BOOT: o S-Boot da Samsung carrega o kernel **XNU** (o kernel de código aberto
 da Apple, `xnu-8796`) diretamente, sem Linux no meio. O Android continua
 instalado e com os dados intactos; a troca entre os dois é feita por script.
 
-> **Projeto de pesquisa, não é um sistema para uso diário.** Funciona até a
-> tela inicial do iOS com toque; Wi-Fi está em desenvolvimento; áudio,
+> **Projeto de pesquisa, não é um sistema para uso diário.** O iOS sobe até a
+> tela inicial com toque, Wi-Fi e a interface desenhada pela GPU; áudio,
 > câmera e dados móveis não funcionam. Requer bootloader desbloqueado (queima
 > o Knox) e recovery personalizada.
 
@@ -16,10 +16,11 @@ Galaxy S21 Ultra through the stock S-Boot, using a fork of the open-source
 XNU kernel. Android stays installed; the iOS root lives in the raw tail of
 the userdata partition. Status table below.*
 
-## Estado atual (01/12/2026)
+## Estado atual (02/12/2026)
 
 Observado no aparelho, com log ou foto. Detalhes e provas em
-[`docs/references/tracker-s21u-20261201.md`](docs/references/tracker-s21u-20261201.md)
+[`docs/references/tracker-s21u-20261201.md`](docs/references/tracker-s21u-20261201.md),
+[`docs/references/tracker-s21u-20261202-gpu.md`](docs/references/tracker-s21u-20261202-gpu.md)
 e no [`worklog.md`](worklog.md).
 
 | Área | Estado | Observação |
@@ -28,10 +29,11 @@ e no [`worklog.md`](worklog.md).
 | Toque e botões | ✅ funciona | Touch `sec_ts`; Vol+ e Vol− por 3 s reiniciam na recovery |
 | Bateria | ✅ funciona | Porcentagem e estado de carga no iOS (leitura do MAX77705) |
 | Armazenamento | ✅ funciona | Leitura e escrita na raiz do iOS; ajustes persistem entre boots |
-| GPU (Mali-G78) | 🟡 em andamento | A GPU copia o quadro; imagem em 1125×2436 centralizada, tela cheia ainda pela CPU |
-| Wi-Fi (BCM4389) | ✅ funciona | WPA2 conecta e navega (fork 0168, kit 32): o handshake fecha e o Safari abre sites. Pendências: a hora do iOS começa errada a cada boot (fork 0169 lê o RTC, a testar), a senha da rede não fica salva, as páginas aparecem em branco e a tela de Wi-Fi demora cerca de 2 min |
-| CPU / desempenho | 🟡 em andamento | 4 núcleos estáveis com DVFS e GPU; 8 núcleos reiniciam após o desbloqueio |
-| Temperatura | 🟡 em andamento | Limite térmico lido do carregador; aquece em uso contínuo |
+| GPU (Mali-G78) | ✅ funciona | A interface do iOS é desenhada pela GPU com Mesa (Panfrost) e OpenGL ES (kits 37-42); ~10 ms de render por quadro. Pendências: listras horizontais nas animações (fork 0184 em teste), faixa preta no relógio do Fotos, uma travada rara ao abrir apps |
+| Wi-Fi (BCM4389) | ✅ funciona | WPA2 conecta e navega (fork 0168); lista de redes em ~11-23 s, hora certa pelo RTC (0169). Pendência: a senha da rede não fica salva entre boots |
+| CPU / desempenho | ✅ funciona | 8 núcleos estáveis (kit 41), com o iOS nos A78 + X1; DVFS com governador de carga |
+| Memória | ✅ funciona | 4 GB para o iOS (kit 42, `--ram-mb 4096`), sem processos encerrados por falta de memória |
+| Temperatura | 🟡 em andamento | Limites pelos sensores do próprio SoC (clocks e carga); a temperatura da bateria não é atualizada fora do Android (fork 0182 deixa de usá-la para os clocks) |
 | Áudio, câmera, Bluetooth, dados móveis | ❌ não funciona | Não implementados |
 
 ## Como funciona
