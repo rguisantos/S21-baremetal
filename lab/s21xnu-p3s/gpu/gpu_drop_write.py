@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Grava os arquivos da GPU (Mesa/Panfrost do fork) num pacote no trecho do iOS da userdata (patch 0176 do fork).
+
+O Android não escreve no HFS+ da raiz do iOS; o kernel com o 0176 (boot-arg
+s21drop=BLOCO) copia os arquivos do pacote para /usr/bin da raiz no boot,
+antes do launchd, conferindo o SHA-256 de cada um. Os arquivos são os do
+artefato `mesa-ios-p3s` do workflow mesa-ios.yml do fork, conferidos pelos
+hashes fixados aqui (ARTEFATO); nenhum outro arquivo é aceito.
+
+Rodar como root no Android (Termux), com o zip do artefato extraído numa pasta:
+
+  su -c "... gpu_drop_write.py PASTA"                          # simula
+  su -c "... gpu_drop_write.py PASTA --confirmar GRAVAR-GPU"   # grava e relê
+  su -c "... gpu_drop_write.py --conferir"                     # só relê
+
+O pacote fica GPU_AFTER_IMAGE blocos depois do fim da imagem do iOS (o blob do
+Wi-Fi fica em +16 e tem menos de 2 MiB), dentro do trecho do iOS e da janela
+ufsmapw. Formato (o mesmo do s21_drop.c): bloco 0 = "S21XNU-DROP-1" com zeros
+até 16 bytes, u32 quantidade; a partir do byte 32, uma entrada de 160 bytes por
+arquivo: caminho[96], u32 primeiro bloco (relativo ao pacote), u32 bytes,
+u32 modo, u32 livre, sha256[32], 16 livres; cada arquivo começa num bloco novo.
+"""
+import hashlib
+import json
+import os
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "storage"))
+from ios_root_write import BLOCK, LOG_DIR, Refused, check_tail, need, userdata_layout, battery_ok  # noqa: E402
+
+MAGIC = b"S21XNU-DROP-1\0\0\0"
+WORD = "GRAVAR-GPU"
+GPU_AFTER_IMAGE = 4096         # 16 MiB depois do fim da imagem
+ENTRY = 160
+DEST = "/usr/bin/"
+
+# mesa-ios.yml do fork rguisantos/s21xnu, run 46897465950 (commit b432037)
+ARTEFATO = {
+    "libEGL.1.dylib": "72ae3d6e5a174897b11487439310f71c5ddbcffc63f84e3c3091530fc44357ed",
+    "libEGL.dylib": "273bf66741266f47af5274a4268d18e57464a0ae936c07b441accafec2600b98",
+    "libGLESv2.2.dylib": "8abca4e119e0681c6a1c9bb78b423d2b52618d107420ae0ebbf9bf2a4157c3c0",
+    "libGLESv2.dylib": "42294d28442171ee9eb64f128d4a3e2d6c7fefd5a59dc1b7b7e58080a472d6b6",
+    "libgallium-26.2.4.dylib": "ee914f4008aec912d654564e6332bc2d07b805c99bcf0185ca7f16b12edb9b49",
+    "libs21drm.dylib": "5752b16c5f49a9795ee46d3571590ef04cd46453f2e40a27d737b8460ce6a52c",
+    "libs21eagl.dylib": "a22484ae386f86404b9bbb3fd92c327ef95683056bccc32631af0c761948613e",
+    "s21-gpu-test": "a00d00ff4584e7b637d2c13619244895c3debae8fded33ffb9063ef7c6f3b6ea",
+}
+
+
+def build_pack(files):
+    """files: lista de (caminho absoluto, bytes, modo). Devolve o pacote alinhado a 4 KiB."""
+    need(0 < len(files) <= (BLOCK - 32) // ENTRY, "quantidade de arquivos inválida")
+    hdr = bytearray(BLOCK)
+    hdr[:16] = MAGIC
+    struct.pack_into("<I", hdr, 16, len(files))
+    body = bytearray()
+    for i, (path, data, mode) in enumerate(files):
+        pb = path.encode()
+        need(path.startswith(DEST) and path[len(DEST):] and "/" not in path[len(DEST):] and ".." not in path and 0 < len(pb) < 96 and data,
+             "caminho ou arquivo inválido: %s" % path)
+        first = 1 + len(body) // BLOCK
+        e = 32 + i * ENTRY
+        hdr[e:e + len(pb)] = pb
+        struct.pack_into("<IIII", hdr, e + 96, first, len(data), mode & 0o777, 0)
+        hdr[e + 112:e + 144] = hashlib.sha256(data).digest()
+        body += data + bytes(-len(data) % BLOCK)
+    return bytes(hdr + body)
+
+
+def parse_pack(head):
+    """Lê o cabeçalho: lista de (caminho, primeiro bloco, bytes, modo, sha256 hex)."""
+    need(head[:16] == MAGIC, "sem cabeçalho do pacote")
+    n = struct.unpack_from("<I", head, 16)[0]
+    need(0 < n <= (BLOCK - 32) // ENTRY, "quantidade inválida no cabeçalho")
+    out = []
+    for i in range(n):
+        e = 32 + i * ENTRY
+        path = head[e:e + 96].split(b"\0")[0].decode()
+        first, size, mode, _ = struct.unpack_from("<IIII", head, e + 96)
+        out.append((path, first, size, mode, head[e + 112:e + 144].hex()))
+    return out
+
+
+def load_artifact(src):
+    files = []
+    for name, want in ARTEFATO.items():
+        with open(os.path.join(src, name), "rb") as f:
+            data = f.read()
+        need(hashlib.sha256(data).hexdigest() == want, "%s: SHA-256 diferente do artefato fixado" % name)
+        files.append((DEST + name, data, 0o755))
+    return files
+
+
+def pack_block(rec):
+    return rec["tail_start_block"] + rec["blocks"] + GPU_AFTER_IMAGE
+
+
+def write_pack(dev, blk, pack, lo, hi):
+    need(lo <= blk and blk + len(pack) // BLOCK <= hi, "pacote fora do trecho")
+    fd = os.open(dev, os.O_WRONLY)
+    try:
+        need(os.pwrite(fd, pack, blk * BLOCK) == len(pack), "pwrite curto")
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def read_pack(dev, blk, nbytes):
+    fd = os.open(dev, os.O_RDONLY)
+    try:
+        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+        return os.pread(fd, nbytes, blk * BLOCK)
+    finally:
+        os.close(fd)
+
+
+def check_readback(head, read_all):
+    ents = parse_pack(head)
+    for path, first, size, _, sha in ents:
+        got = hashlib.sha256(read_all[first * BLOCK:first * BLOCK + size]).hexdigest()
+        need(got == sha, "%s: relido com SHA-256 %s" % (path, got))
+    return ents
+
+
+def main(argv):
+    def arg(name):
+        return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
+    try:
+        need(os.geteuid() == 0, "rode como root (su -c ...)")
+        part, part_blocks, sb = userdata_layout()
+        with open(os.path.join(LOG_DIR, "ios-tail.json")) as f:
+            tail = json.load(f)
+        start, max_blocks = check_tail(tail, part, part_blocks, sb)
+        with open(os.path.join(LOG_DIR, "ios-root.json")) as f:
+            rec = json.load(f)
+        need(rec["tail_start_block"] == start, "ios-root.json não bate com o trecho")
+        blk = pack_block(rec)
+        dev = "/dev/block/" + part
+        lo, hi = start, start + max_blocks
+        if "--conferir" in argv:
+            head = read_pack(dev, blk, BLOCK)
+            ents = parse_pack(head)
+            total = max(f + -(-s // BLOCK) for _, f, s, _, _ in ents)
+            check_readback(head, read_pack(dev, blk, total * BLOCK))
+            for path, first, size, mode, sha in ents:
+                print("%s: %d bytes, modo %o, sha256 %s ok" % (path, size, mode, sha[:16]))
+            print("pacote íntegro no bloco %d. Boot-arg: s21drop=%d" % (blk, blk))
+            return 0
+        pos = [a for a in argv if not a.startswith("--") and a != arg("--confirmar")]
+        need(len(pos) == 1, "uso: gpu_drop_write.py PASTA [--confirmar %s] | --conferir" % WORD)
+        pack = build_pack(load_artifact(pos[0]))
+        print("pacote: %d bytes (%d blocos) para o bloco %d da %s; imagem termina em %d"
+              % (len(pack), len(pack) // BLOCK, blk, part, start + rec["blocks"]))
+        need(blk >= start + rec["blocks"] + 16 + 1024 and blk + len(pack) // BLOCK <= hi,
+             "pacote fora do espaço livre do trecho")
+        if arg("--confirmar") != WORD:
+            print("SIMULAÇÃO: nada foi gravado. Para gravar: --confirmar %s" % WORD)
+            return 0
+        ok, cap, _ = battery_ok()
+        need(ok, "bateria em %s%% sem carregador" % cap)
+        write_pack(dev, blk, pack, lo, hi)
+        ents = check_readback(pack[:BLOCK], read_pack(dev, blk, len(pack)))
+        for path, first, size, mode, sha in ents:
+            print("%s: %d bytes no bloco %d, sha256 ok" % (path, size, blk + first))
+        print("gravado e conferido. Boot-arg: s21drop=%d" % blk)
+        return 0
+    except Refused as e:
+        print("RECUSADO: %s" % e)
+        return 2
+    except OSError as e:
+        print("ERRO: %s" % e)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
