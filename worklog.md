@@ -5244,3 +5244,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   usuário: as listras sumiram? As animações pularam quadros (um TE que cai
   durante a cópia é pulado)? Novos: crash do identityservices (SIGBUS, ~24 s)
   e do Ajustes (SIGSEGV, 150,7 s).
+
+- 2026-12-02 — O Ajustes fechou ao tocar em Notificações (é o SIGSEGV de
+  150,7 s do log 27; a primeira queda, a que tem o backtrace, ficou na parte
+  perdida do log). Fork 0185 (`7fc4461`, CI rodando): as linhas `bo
+  create/map/free` (uma por buffer, enchiam o log em ~25 s) viram contagens
+  no resumo da cópia de tela (`sweetbolog=1` volta ao antigo), para o log
+  guardar a sessão inteira; e o portão do TE passa a contar quantas vezes o
+  HW_TE_CNT anda com o gatilho mascarado, o que mede se a máscara pula
+  atualizações do painel (engasgo). Kit 44 = kit 43 + 0185, mesmos
+  parâmetros.
