@@ -4969,3 +4969,16 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   conclusões de envio e a flag de TRAP durante a espera, com o tempo desde o
   envio. Build run 46798118291. Para desmontar os endereços da pilha falta o
   binário do firmware (só na sessão, nunca no git).
+
+- 2026-12-02 — Firmware do Wi-Fi desmontado (binário `234e3abe…` só na
+  sessão, nunca no git). O trap é uma parada proposital: a função em
+  `0x2da448` (chamada de `0x2dc75c`, que está na pilha do trap) mede a folga
+  à frente do pacote e, se faltar, registra um evento e cai em `0x261230`
+  (`str r3,[r3]` com r3 = 0, a escrita no endereço 0 de todos os traps). A
+  mesma função testa o tipo `0x888e` (EAPOL). O `cap` do firmware lista
+  `host_sfhllc`, e com isso o bcmdhd 4389 (compilado com `HOST_SFH_LLC`)
+  manda todo quadro já convertido no host: 802.3 + LLC/SNAP, flag `0x10` no
+  item, `data_buf` no começo do quadro inteiro. Fork 0168 (`4c1d314`) faz o
+  mesmo quando o firmware oferece `host_sfhllc`. Kit 31 (0167, kernel
+  `6b66341a`) segue pronto para medir o tempo do trap. Build run
+  46806300996.
