@@ -5168,3 +5168,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   momento (timer de software) e fora de ordem de linhas: uma transferência no
   meio da cópia manda linhas de dois quadros (hipótese; próximo patch:
   segurar o gatilho TE durante a cópia ou alternar dois buffers).
+
+- 2026-12-02 — Kit 41 (log 25): **8 núcleos estáveis.** Sem reinício depois
+  do desbloqueio; a sessão passou de 7 min e terminou com Vol+/Vol-. O
+  escalonador põe as threads nos 3 A78 + X1 (`recommended cores 0xf0`, os A55
+  ficam parados). 11,2-13,1 ms de GL por quadro (kit 40: 13,1-14,0).
+  Esquentou carregando: até 92-93 °C nos núcleos grandes, e a proteção pelos
+  sensores do SoC baixou os clocks e o carregamento (500 mA) como devia.
+  Vários processos de extensão/Siri foram encerrados por falta de memória:
+  o kit 42 (4 GB) é o próximo teste.
