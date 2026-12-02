@@ -189,6 +189,21 @@ class EndToEnd(unittest.TestCase):
         with self.assertRaises(xb.kit.KitError):
             xb.build_inputs(S21XNU, self.root / "kernel", self.root / "ff.txt", 1, 0, self.root / "work3", rec)
 
+    def test_ram_mb(self):
+        """--ram-mb: janela maior a partir de 0x8c0000000, gpu_scratch no topo; acima do fim contínuo, recusa."""
+        rec = {"tail_start_block": 50544640, "blocks": 4194304, "partition_blocks": 58933248,
+               "sha256": "ab" * 32, "gpt_name": "userdata", "partition": "sda34"}
+        _, p2, _, e2 = xb.build_inputs(S21XNU, self.root / "kernel", None, 1, 0, self.root / "w4", rec, mali=True)
+        _, p4, _, e4 = xb.build_inputs(S21XNU, self.root / "kernel", None, 1, 0, self.root / "w5", rec, mali=True,
+                                       ram_mb=4096)
+        self.assertEqual(mk.parse_payload(p2)["mem_size"] + 0x300000, 2048 << 20)   # 2 MiB GPU + 1 MiB panic log
+        self.assertEqual(mk.parse_payload(p4)["mem_size"] + 0x300000, 4096 << 20)
+        self.assertIn("gpu_scratch=0x93fe00000", e2["cmdline"])
+        self.assertIn("gpu_scratch=0x9bfe00000", e4["cmdline"])
+        self.assertEqual(e4["ram_mb"], 4096)
+        with self.assertRaises(xb.kit.KitError):
+            xb.build_inputs(S21XNU, self.root / "kernel", None, 1, 0, self.root / "w6", rec, mali=True, ram_mb=5314)
+
 
 if __name__ == "__main__":
     unittest.main()
