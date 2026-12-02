@@ -4982,3 +4982,15 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   mesmo quando o firmware oferece `host_sfhllc`. Kit 31 (0167, kernel
   `6b66341a`) segue pronto para medir o tempo do trap. Build run
   46806300996.
+
+- 2026-12-02 — Kit 32 (0168, kernel `e4a2cfea…`, boot.img `2587e476…`):
+  **handshake WPA2 completo**. `host_sfhllc` detectado; as mensagens 2 e 4
+  saíram com a flag `0x11` e tiveram conclusão de envio (status 0), sem
+  trap; chaves instaladas (par e grupo), `W6 PASS: joined (-44 dBm,
+  2462 MHz)`, en0 com link. Tráfego real em seguida: ARP, IPv6, IPv4 (um
+  quadro de 328 bytes, provável resposta DHCP); cerca de 10.300 quadros
+  enviados e 7.900 recebidos (≈5 MB) em poucos minutos, nenhum descartado.
+  No aparelho: ícone de Wi-Fi, "conectado, sem Internet", e o Safari não
+  abriu o Google. A rede é de hotel (pode ter portal de login). O log do
+  kernel não mostra IP, DNS nem TCP; falta saber onde para. A tela de Wi-Fi
+  dos Ajustes ainda leva cerca de 2 min para abrir.
