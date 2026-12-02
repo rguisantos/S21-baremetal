@@ -5154,3 +5154,17 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   (listras, artifacts); melhor resultado do repositório atualizado. Tudo lido
   de volta pelo próprio script. Quando o kit 40 confirmar o 0183, o problema
   16 pode ir para `fixed` (`gpu-issue-set s21-ultra-5g 16`).
+
+- 2026-12-02 — Kit 40 (log 24): **0182 e 0183 confirmados.** `chg: battery
+  temp 44.8 C unchanged for 120 s ... no clock cap from it`; nenhum `long
+  hold` mesmo liberando vários buffers de tela cheia. 13,1-14,0 ms de GL por
+  quadro (log 22: 18,4-19,4; log 23 com clocks travados: 42-45); a cópia
+  para a tela caiu para 4 ms. Você: rápido, apps abrem rápido; as listras e a
+  faixa preta no relógio continuam. Os 4 núcleos em uso (os A55) ficam em
+  100% enquanto os A78/X1 sobem o clock à toa: o kit 41 (8 núcleos) é o
+  próximo passo natural. Listras: com a cópia em 4 ms elas ficaram, então a
+  lentidão não era a causa. O painel funciona em modo comando e a DECON envia
+  o framebuffer a cada TE, enquanto a cópia da GPU escreve nele em outro
+  momento (timer de software) e fora de ordem de linhas: uma transferência no
+  meio da cópia manda linhas de dois quadros (hipótese; próximo patch:
+  segurar o gatilho TE durante a cópia ou alternar dois buffers).
