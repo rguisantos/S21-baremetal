@@ -5027,3 +5027,21 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   patch novo pulado. Novo workflow `simbolizar.yml`: baixa o IPSW 20H392,
   monta o SystemOS e traduz os endereços com o `ipsw` (testado: run
   46822212331). Kit 34 depende do download do kernel pelo usuário.
+
+- 2026-12-02 — Kit 34 (log 17): o **relógio funciona** (`rtc: … 2026-12-02
+  12:48:39`, em UTC; o iOS mostra a hora local, e com "Automático" ligado
+  ela continua certa depois de conectar). As transferências `w30r` do
+  SpringBoard agora passam, mas as páginas do Safari continuam em branco.
+  **Causa da demora do menu de Wi-Fi achada:** as pilhas do wifid,
+  simbolizadas pelo `simbolizar.yml` (run 46886984268), mostram uma thread
+  em `__wait_for_IOKit_to_quiesce` (SystemConfiguration, chamado por
+  `_SCNetworkInterfaceCopyAllWithPreferences`) e as outras presas nela por
+  `dispatch_sync`. O wifid fala com o en0 aos 16,9 s e só de novo aos
+  313,4 s: ele espera o registro do IOKit ficar quieto. A raiz do registro
+  fica "ocupada" até o daemon do IOKit (`driverkitd` no iOS) se apresentar,
+  e o driverkitd é morto pelo jetsam no boot em todos os logs (14-17):
+  `ns 1 rc 0x7`, limite de memória por processo. Fork `f62bb06`: 0173 libera
+  essa espera aos 30 s se o daemon não apareceu (e registra quem ainda está
+  ocupado); 0174 dá ao driverkitd quatro vezes o limite de memória.
+  O AegirPoster (fundo da tela de bloqueio) entra em loop de crash
+  (`NSInvalidArgumentException`, mais de 50 vezes); fica para depois.
