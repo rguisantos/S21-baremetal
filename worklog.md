@@ -5490,3 +5490,6 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   carregando. EAGL V40 (fork `e36ea1f`, run `47119229248`): pula esse draw
   e registra, registra as recusas silenciosas de texImageIOSurface e
   attachImage, e escreve a lista de métodos no quadro 600 (linhas gl-at).
+- 2026-12-03 — Pacote EAGL V40 (run `47119229248`, `libs21eagl`
+  `331740f7…`; os outros sete iguais). Testar com o kit 49, curto e sem
+  carregador.
