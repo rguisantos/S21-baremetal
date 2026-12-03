@@ -5389,3 +5389,24 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   com 549 de 608 caracteres). Teste: abrir e fechar apps até a faixa
   aparecer, deixá-la uns 5 s e terminar com vol+ vol- por 3 s, que imprime
   as linhas congeladas.
+
+- 2026-12-02 — Log 31 (kit 47): **a faixa preta foi pega.** A sonda do 0190
+  disparou duas vezes (74,1 s e 82,6 s), com a caixa em x 79-198, y 55-107,
+  preto puro, bordas brancas. O reboot por vol+ vol- imprimiu as linhas de
+  desenho congeladas. Em cada quadro, um único desenho cobre exatamente a
+  caixa: o do próprio texto do relógio (programa de tinta alfa, cor preta,
+  blend pré-multiplicado). A textura usada estava vazia (0 x 0), e o
+  OpenGL ES lê textura vazia como preto opaco, então o retângulo inteiro do
+  texto sai preto. Meio segundo antes, essa textura era a cópia sem cópia
+  da IOSurface do texto do relógio. Ainda não se sabe por que ficou vazia
+  (nome apagado e reaproveitado, ou ligação perdida entre os contextos GL
+  por thread).
+- EAGL V34 (fork `2877fcd`, mesa-ios run `47024838673`): antes de cada
+  desenho do CoreAnimation que usa a unidade 0, pergunta o tamanho da
+  textura ligada de verdade nessa thread. Se a ligação se perdeu, liga de
+  novo. Se a textura está vazia, não desenha: o relógio some nesses quadros
+  em vez de virar caixa preta. As 14 primeiras ocorrências vão para o log
+  com o histórico do nome da textura. Só o `libs21eagl.dylib` mudou
+  (`46790c15…`); os outros sete arquivos do artefato são os mesmos bytes, e
+  o `gpu_drop_write.py` foi atualizado com esse hash. Kit 48 (`87bbbefa…`):
+  mesmo kernel do 47, sem o trace por área.
