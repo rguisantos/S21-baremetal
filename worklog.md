@@ -5589,3 +5589,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   dá com `glsb3=1` no kern.bootargs, que o s21-gl.args não alcança.
   Evidência para o tracker em
   `docs/references/tracker-s21u-20261203-vibrancy.md`.
+- 2026-12-03 — Faixa preta e relógio que sumia (problema 17 do tracker):
+  no log 44 o usuário tentou e nada voltou, como já no log 40 (V42). Nos
+  logs 40–44 não houve nenhum bind de nome guardado (`0 binds of kept
+  names`), então o caso exato do log 39 também não se repetiu. A V42 é o
+  conserto provável, não demonstrado. Evidência em
+  `docs/references/tracker-s21u-20261203-clock.md`; o problema 17 vai para
+  "fixed" com essa ressalva.
