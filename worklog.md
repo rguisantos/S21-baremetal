@@ -5481,3 +5481,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `d1db812`, run `47108105467`) corrige e o build agora recusa esse erro.
 - 2026-12-03 — Pacote EAGL V39 (run `47108105467`, `libs21eagl`
   `0e7cdc43…`; os outros sete iguais). Testar com o kit 49.
+- 2026-12-03 — Log 37 (kit 49 + V39): a GPU voltou (fundo da Biblioteca
+  desfocado), o relógio continua sumindo, e o backboardd caiu uma vez aos
+  138 s dentro do glDrawElements do Mesa (cópia de índices a partir do
+  endereço 0; `my_glDrawElements+0x390`, símbolo achado no dylib enviado).
+  O método de 8 argumentos não é chamado pelo backboardd, então não é ele
+  que preenche a textura do relógio. Calor: 84-90 °C, quadros de 10-14 ms,
+  carregando. EAGL V40 (fork `e36ea1f`, run `47119229248`): pula esse draw
+  e registra, registra as recusas silenciosas de texImageIOSurface e
+  attachImage, e escreve a lista de métodos no quadro 600 (linhas gl-at).
