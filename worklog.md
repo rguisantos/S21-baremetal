@@ -5503,3 +5503,5 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   barra de abas do Fotos também ficou sem ícones. EAGL V41 (fork `2f81656`,
   run `47126046247`) registra as 24 chamadas feitas logo depois do primeiro
   bind de cada textura nova.
+- 2026-12-03 — Pacote EAGL V41 (run `47126046247`, `libs21eagl`
+  `d2a5a6a0…`; os outros sete iguais). Testar com o kit 49.
