@@ -5528,3 +5528,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `014fea30…`; os outros sete iguais). Teste com a sonda sobre o botão do
   avião: `--gl-args 'gltrace=1-99999 gltrace_place=205,448,235,478
   gltrace_look=1'`, terminando com a Central de Controle aberta.
+- 2026-12-03 — Log 41 (kit 49 + V43 com a sonda): a sonda listou desenhos
+  errados. Foram 10415 linhas, e as últimas 16 são redesenhos parciais da
+  tela inicial no quadro 288. Elas encostam no retângulo pelos cantos, mas o
+  scissor as mantém longe do botão. Não houve nenhum snapshot (0 texturas de
+  IOSurface guardadas) nem desenho vazio. EAGL V44 (fork `3a16e4b`, run
+  `47158859184`) tira da lista os desenhos que o scissor afasta.
