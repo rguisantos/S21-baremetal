@@ -5328,3 +5328,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   mas a sonda não marcou: o formato ou a posição não batem com os pontos
   medidos. O rapportd caiu no boot com SIGBUS, como o identityservices no
   log 27.
+
+- 2026-12-02 — No Android, o mesmo aparelho lê o mesmo: `batt_temp=-200`
+  (-20,0 C), `batt_temp_adc=3926`; carregador 38,8 C (adc 1382), USB 33,2 C
+  (adc 1646). O GPADC cru do Android (canais 0-12: 1219 1645 1358 690 1381
+  3932 2722 2758 1636 1626 2758 1552 200) bate com o que o kernel do iOS leu.
+  O termistor da bateria está aberto neste aparelho (bateria sem o sensor,
+  ou contato), não é erro do 0187; o 0188 volta ao FG TEMP nesse caso.
