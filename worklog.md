@@ -5493,3 +5493,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 - 2026-12-03 — Pacote EAGL V40 (run `47119229248`, `libs21eagl`
   `331740f7…`; os outros sete iguais). Testar com o kit 49, curto e sem
   carregador.
+- 2026-12-03 — Log 38 (kit 49 + V40, sem carregador): ~5 min sem crash,
+  quadros de 11-13 ms, 72-86 °C. A proteção da V40 não precisou agir e
+  nenhuma chamada foi recusada. A lista de métodos do EAGLContext (25) não
+  tem outro que preencha texturas, e o de 8 argumentos foi chamado 0 vezes.
+  No vídeo, o relógio aparece, e os botões da Central de Controle têm ícone
+  durante a animação e ficam brancos quando ela termina. Na V38, desenhada
+  na CPU, os botões estavam certos, então o problema é o caminho da GPU. A
+  barra de abas do Fotos também ficou sem ícones. EAGL V41 (fork `2f81656`,
+  run `47126046247`) registra as 24 chamadas feitas logo depois do primeiro
+  bind de cada textura nova.
