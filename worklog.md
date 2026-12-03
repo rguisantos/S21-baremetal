@@ -5524,3 +5524,7 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   ou a vibração. `gpu_drop_write.py --gl-args` grava /usr/bin/s21-gl.args no
   pacote, que a V43 (fork `18e0ee7`) lê. Assim dá para ligar a sonda
   gltrace_place sobre um botão sem outra imagem de boot.
+- 2026-12-03 — Pacote EAGL V43 (run `47152711239`, `libs21eagl`
+  `014fea30…`; os outros sete iguais). Teste com a sonda sobre o botão do
+  avião: `--gl-args 'gltrace=1-99999 gltrace_place=205,448,235,478
+  gltrace_look=1'`, terminando com a Central de Controle aberta.
