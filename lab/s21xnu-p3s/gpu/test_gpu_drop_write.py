@@ -82,6 +82,8 @@ def test_gl_args_file_accepts_eagl_options():
     assert data == b"gltrace=1-99999 gltrace_place=205,448,235,478 gltrace_look=1\n"
     pack = g.build_pack([(path, data, mode)])
     assert g.parse_pack(pack[:4096])[0][0] == "/usr/bin/s21-gl.args"
+    # EAGL V47: option names with digits (glsb3=1, the small shadow blur)
+    assert g.gl_args_file("glsb3=1")[1] == b"glsb3=1\n"
 
 
 def test_gl_args_file_refuses_other_text():

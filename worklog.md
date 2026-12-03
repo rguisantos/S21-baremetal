@@ -5596,3 +5596,16 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   conserto provável, não demonstrado. Evidência em
   `docs/references/tracker-s21u-20261203-clock.md`; o problema 17 vai para
   "fixed" com essa ressalva.
+- 2026-12-03 — Desenvolvimento enquanto os PRs rodam:
+  - EAGL V47 (fork `a675d5f`): o `ca_hooks.c` também procura `glsb3=1` na
+    primeira linha do `/usr/bin/s21-gl.args`. A função 40 ("sb3", sombra
+    pequena) ganha um shader e passa a ser desenhada.
+  - `gpu_drop_write.py` aceita nomes de opção com dígitos
+    (`gl[a-z][a-z0-9_]*`, para o `glsb3`).
+  - Kernel 0193–0195 (fork `17e78a4`):
+    - 0193: o drop acerta o tamanho de cada arquivo (`vnode_setsize`; o
+      `vnode_open` não trunca).
+    - 0194: as superfícies de tela cheia do backboardd vêm num bloco físico
+      só, abaixo de 4 GB.
+    - 0195: lê, sem escrever, as janelas da DECON0 e os canais DPP.
+  - Plano da tela sem cópia em `docs/p3s-tela-sem-copia.md`. Kit 50 = 0193–0195.

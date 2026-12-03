@@ -91,7 +91,7 @@ def parse_pack(head):
 
 
 GL_ARGS_PATH = DEST + "s21-gl.args"
-GL_ARGS_TOKEN = re.compile(r"^(gl[a-z_]*|vblur|s21glerr|touch_lat)=[0-9A-Za-z,._-]{1,40}$")
+GL_ARGS_TOKEN = re.compile(r"^(gl[a-z][a-z0-9_]*|vblur|s21glerr|touch_lat)=[0-9A-Za-z,._-]{1,40}$")
 
 
 def gl_args_file(text):
