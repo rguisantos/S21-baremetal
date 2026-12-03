@@ -5345,3 +5345,11 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   Testado no host com barras claras e escuras (sem alarme falso) e com uma
   caixa preta. O CI do 0188 foi cancelado e substituído pelo
   `47007803585` (0188 + 0189). Kit 46 = 0188 + 0189.
+
+- 2026-12-02 — Kit 46 (`d935ff4e…`): kernel `a10566f8…` (0181-0189, CI
+  `47007803585`, conferido pelo hash e pelas marcas `fb band: black box`,
+  `outside the battery table`, `gpadc raw ch0-12`), mesmos parâmetros do
+  kit 45. O usuário perguntou de 120 Hz: o painel suporta; falta enviar os
+  comandos de modo pelo DSI, avisar o iOS e caber em 8,3 ms por quadro (hoje
+  ~8 ms de GL + ~5 ms de cópia). Ordem combinada: tela direta (DPP lendo a
+  imagem do iOS, dois buffers) antes de 120 Hz.
