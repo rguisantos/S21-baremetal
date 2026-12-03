@@ -5513,3 +5513,5 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   essas são do tamanho da tela e usam a memória da IOSurface. EAGL V42 (fork
   `ad0c5c2`, run `47131808840`) guarda também essas texturas, por 120
   quadros e no máximo 8 de cada vez.
+- 2026-12-03 — Pacote EAGL V42 (run `47131808840`, `libs21eagl`
+  `b8afff2a…`; os outros sete iguais). Testar com o kit 49.
