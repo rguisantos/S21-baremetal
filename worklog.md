@@ -5471,3 +5471,11 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 - 2026-12-03 — Tracker: "Keyboard input" marcado `works` (teclado na tela;
   evidência em `docs/references/tracker-s21u-20261203-keyboard.md`, commit
   `b2dbc90`). Teclados USB/Bluetooth, S Pen e ditado não testados.
+- 2026-12-03 — Log 36 (kit 49 + V38): o relógio voltou, mas a tela ficou
+  ~50% mais lenta e o fundo da Biblioteca de Apps ficou branco. O log não
+  tem nenhuma linha `hakios-gl`: o V38 nunca rodou. A função nova ficou entre
+  `__attribute__((constructor))` e `install()`, então o iOS desenhou tudo na
+  CPU (backboardd 113-252% de CPU contra 14-37% no log 35; cópias de 7,6-11 ms
+  contra 4,4 ms; 900 de 900 com flush completo; CPUs a 92-96 °C). O relógio
+  visível não prova nada sobre o método de 8 argumentos. EAGL V39 (fork
+  `d1db812`, run `47108105467`) corrige e o build agora recusa esse erro.
