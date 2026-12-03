@@ -5573,3 +5573,19 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   próximo kernel.
 - 2026-12-03 — Pacote EAGL V46 (run `47185453033`, `libs21eagl`
   `06157cb1…`; os outros sete iguais). Mesmo teste com a sonda.
+- 2026-12-03 — Log 44 (kit 49 + EAGL V46 com a sonda): **os botões da
+  Central de Controle estão certos.** `V46 CoreAnimation hooks: ...
+  function_supported watched, function_uniform watched (slide 0x502ac000)`.
+  As funções chegam com os seus números (34, 32, 17, 46, 53, 36, 33) e o
+  vibrancy de grupo roda (funções 3 "cim" e 13 "cma"). No mesmo desenho do
+  botão (quadro 1219, desenho 74): `no program: function 45 (vcm), 20
+  numbers: 1.39 -0.106 -0.106 0 -0.358 1.14 -0.358 0 -0.0361 -0.0361 1.46 0
+  0 0 0 1 0.12 0.12 0.12 0; before it 23 77 105 255`. Ele deixou 31,112,154
+  (um disco tingido); antes deixava 255,255,255. O ícone branco é desenhado
+  por cima. O usuário diz que ficou bonito e funcionou sem problemas. 60,3 Hz
+  de TE e 16,7–17,9 ms por quadro nos resumos. Ainda faltando: a função 40
+  ("sb3", sombra pequena), que o CoreAnimation pede e não tem (`hakios-ca:
+  ... has no function 40: what needs it is not drawn`). O `ca_hooks.c` só a
+  dá com `glsb3=1` no kern.bootargs, que o s21-gl.args não alcança.
+  Evidência para o tracker em
+  `docs/references/tracker-s21u-20261203-vibrancy.md`.
