@@ -5308,3 +5308,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   de reserva (`sweetbattadc=0` volta ao antigo). Carregador (canal 4) e
   porta USB (canal 1) vão para o log uma vez por minuto. Kit 45 = 0186 +
   0187.
+
+- 2026-12-02 — Kit 45 (`d6a24c1c…`): kernel `49e02239…` (0181-0187, CI
+  `46997244568`, conferido pelo hash e pelas marcas `dvfs tmu: step cpu`,
+  `chg: battery thermistor (PMIC GPADC ch 5)`, `fb band:`, `user lines
+  dropped`), mesmos parâmetros e linha de comando do kit 44.
