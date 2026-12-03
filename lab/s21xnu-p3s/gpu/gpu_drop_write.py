@@ -36,8 +36,8 @@ GPU_AFTER_IMAGE = 4096         # 16 MiB depois do fim da imagem
 ENTRY = 160
 DEST = "/usr/bin/"
 
-# mesa-ios.yml do fork rguisantos/s21xnu, run 46897465950 (commit b432037); libs21eagl da run 47031412168
-# (commit d68ab58, EAGL V35: V34 + histórico mais longo das texturas); os outros sete são os mesmos bytes
+# mesa-ios.yml do fork rguisantos/s21xnu, run 46897465950 (commit b432037); libs21eagl da run 47035890919
+# (commit 06005b9, EAGL V36: texturas pequenas apagadas ficam vivas um tempo); os outros sete são os mesmos bytes
 ARTEFATO = {
     "libEGL.1.dylib": "72ae3d6e5a174897b11487439310f71c5ddbcffc63f84e3c3091530fc44357ed",
     "libEGL.dylib": "273bf66741266f47af5274a4268d18e57464a0ae936c07b441accafec2600b98",
@@ -45,7 +45,7 @@ ARTEFATO = {
     "libGLESv2.dylib": "42294d28442171ee9eb64f128d4a3e2d6c7fefd5a59dc1b7b7e58080a472d6b6",
     "libgallium-26.2.4.dylib": "ee914f4008aec912d654564e6332bc2d07b805c99bcf0185ca7f16b12edb9b49",
     "libs21drm.dylib": "5752b16c5f49a9795ee46d3571590ef04cd46453f2e40a27d737b8460ce6a52c",
-    "libs21eagl.dylib": "051526f1069c387b21892c491ab967d9c39ec9bf24a2e70c76c0a41a99743ea3",
+    "libs21eagl.dylib": "96fc7ea39b0a6c12152af662fa3dbe173ecd553cafb9cc28ad9d268eaa41d835",
     "s21-gpu-test": "a00d00ff4584e7b637d2c13619244895c3debae8fded33ffb9063ef7c6f3b6ea",
 }
 

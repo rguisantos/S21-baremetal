@@ -5425,3 +5425,16 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `051526f1…`): 10 eventos por textura, repetições contadas, e também os
   `glGenTextures` e os anexos a framebuffer; uma linha por episódio.
   `gpu_drop_write.py` atualizado com o novo hash.
+
+- 2026-12-03 — Log 33 (kit 48 + EAGL V35): a história inteira, igual nos
+  seis episódios. A textura do relógio fica ligada por minutos e o
+  CoreAnimation a apaga quando a barra de status sai da tela. Ao abrir ou
+  fechar um app, a "foto" da tela ganha uma textura nova, e o Mesa devolve
+  na hora o número que acabou de ser liberado (ela é usada e apagada; o
+  número é devolvido de novo). No quadro seguinte, o relógio é desenhado
+  pedindo o número antigo, sem nada carregado nele. Quadros de 8,3-8,6 ms.
+- EAGL V36 (fork `06005b9`, mesa-ios `47035890919`, libs21eagl
+  `96fc7ea3…`): uma textura pequena (até 512x512) que o CoreAnimation
+  apaga fica viva com o mesmo número até passar 300 quadros sem uso (no
+  máximo 32). Assim o número não é reaproveitado, e o relógio encontra a
+  imagem dele. `glkeep=0` desliga. `gpu_drop_write.py` atualizado.
