@@ -5456,3 +5456,5 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   quente. Fork 0192 (`d65c9f7`): o log diz se cada camada da tela é um
   bloco físico contínuo, o primeiro passo para a tela sem cópia (e para
   120 Hz). CI do kernel `47039431990`.
+- 2026-12-03 — CI do kernel `47039431990` passou: `5fbded6d…` (0181-0192).
+  Kit 49 sai quando o arquivo chegar: mesmos parâmetros do kit 48.
