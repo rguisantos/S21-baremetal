@@ -5353,3 +5353,31 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   comandos de modo pelo DSI, avisar o iOS e caber em 8,3 ms por quadro (hoje
   ~8 ms de GL + ~5 ms de cópia). Ordem combinada: tela direta (DPP lendo a
   imagem do iOS, dois buffers) antes de 120 Hz.
+
+- 2026-12-02 — Log 30 (kit 46), foto e vídeo: o 0188 funcionou (`GPADC ch 5
+  reads 3926, outside the battery table ... FG TEMP 35.6 C kept`; GPADC cru
+  igual ao do Android). O TE ficou em 60,34-60,42 Hz. A faixa preta
+  apareceu no Fotos. Medida nos quadros do vídeo, na imagem do iOS (1125 x
+  2436 px), a faixa ocupa x 73-197, y 38-89; o texto do relógio ocupa x
+  79-203, y 48-84. A sonda do 0189 ia até x 210, além da borda direita da
+  faixa, e não disparou. Fork 0190 (`f89eebc`, CI `47014346969`):
+  - a sonda olha dentro da faixa (x 100-180, y 55-80, 102 pontos escuros) e
+    exige uma caixa: a área escura precisa terminar perto nos quatro lados.
+    Um fundo ou uma foto preta não contam;
+  - as linhas `gl-at:` do EAGL (`gltrace_place`: textura, formato,
+    programa, cor e blend de cada desenho sobre o relógio) ficam guardadas
+    inteiras no kernel (as últimas 48), em vez de serem cortadas em 152
+    caracteres e de encherem o log;
+  - a primeira faixa congela essas linhas, e o reboot por vol+ vol- as
+    imprime no fim do log.
+  Testado no host. O kit 47 usa `gltrace_at=20 gltrace_frames=4000000000
+  gltrace_place=100,55,180,80`.
+
+- 2026-12-02 — Queda do Ajustes > Notificações (só leitura, nada
+  importado): o backtrace (`pc 0x0`, CoreImage, chamado pelo MobileIcons)
+  bate com o que o Jesvi-iOS documentou (docs/ru/metal.md, seção 7,
+  `1b184e5`). No iOS 16, o CIContext padrão vai pelo caminho OpenGL ES e,
+  sem EAGLContext no processo, `CI::GLContext::init()` chama um ponteiro
+  nulo. Aqui o libs21eagl só entra no backboardd, então o Ajustes não tem
+  EAGLContext. Não confirmado: falta o shared cache para dar nome ao
+  endereço.
