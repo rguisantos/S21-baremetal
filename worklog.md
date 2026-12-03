@@ -5438,3 +5438,21 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   apaga fica viva com o mesmo número até passar 300 quadros sem uso (no
   máximo 32). Assim o número não é reaproveitado, e o relógio encontra a
   imagem dele. `glkeep=0` desliga. `gpu_drop_write.py` atualizado.
+
+- 2026-12-03 — Log 34 (kit 48 + EAGL V36): o relógio continua sumindo, e
+  nenhuma textura guardada foi pedida de novo. Os dez episódios seguem a
+  mesma sequência: o nome já tinha sido apagado de verdade antes; a "foto"
+  da tela (IOSurface 73) o pega, é usada e apagada; o nome é entregue de
+  novo; e no quadro seguinte um programa desenha com ele vazio. Sobram duas
+  explicações: (A) referência velha a uma textura apagada há muito tempo,
+  ou (B) textura nova cuja imagem nunca chega.
+- EAGL V37 (fork `3e3ff59`, mesa-ios `47038749725`, libs21eagl
+  `af42b0a4…`): cada programa lembra com qual textura desenhou da última
+  vez que deu certo, e o log diz qual das duas é. A guarda passou para 3600
+  quadros, 128 texturas e 32 MB. `gpu_drop_write.py` atualizado.
+- Fork 0191 (`c9a45ff`): com o termistor da bateria aberto, a temperatura
+  da bateria (o FG TEMP que o Android deixou) não limita mais os clocks
+  desde o primeiro ciclo. No log 32 ela travou os clocks por 130 s ao ligar
+  quente. Fork 0192 (`d65c9f7`): o log diz se cada camada da tela é um
+  bloco físico contínuo, o primeiro passo para a tela sem cópia (e para
+  120 Hz). CI do kernel `47039431990`.
