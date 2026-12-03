@@ -5381,3 +5381,11 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   nulo. Aqui o libs21eagl só entra no backboardd, então o Ajustes não tem
   EAGLContext. Não confirmado: falta o shared cache para dar nome ao
   endereço.
+
+- 2026-12-02 — Kit 47 (`c21bef7c…`): kernel `3b2a5b48…` (0181-0190, CI
+  `47014346969`, conferido pelo hash e pelas marcas `gl-at kept` e `black
+  box over the clock`). Mesmos parâmetros do kit 46, mais `gltrace_at=20
+  gltrace_frames=4000000000 gltrace_place=100,55,180,80` (linha de comando
+  com 549 de 608 caracteres). Teste: abrir e fechar apps até a faixa
+  aparecer, deixá-la uns 5 s e terminar com vol+ vol- por 3 s, que imprime
+  as linhas congeladas.
