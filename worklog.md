@@ -5536,3 +5536,17 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `47158859184`) tira da lista os desenhos que o scissor afasta.
 - 2026-12-03 — Pacote EAGL V44 (run `47158859184`, `libs21eagl`
   `0ee6339a…`; os outros sete iguais). Mesmo teste com a sonda.
+- 2026-12-03 — Log 42 (kit 49 + V44 com a sonda): o botão branco é um
+  desenho sem programa. No quadro 195, dentro da Central de Controle, o
+  desenho 80 (programa 106, o fundo do módulo) deixa 7,71,107. O desenho 81
+  (programa 0, textura 100 171x378, scissor 126,420 162x162 em volta do
+  botão, blend ONE/ONE_MINUS_SRC_ALPHA) deixa 255,255,255,255 no centro do
+  botão. O desenho 82 (programa 62, o ícone) também deixa branco. Então o
+  disco é uma "função" do CoreAnimation sem programa, que a EAGL substitui
+  pelo programa dela, e o resultado satura em branco. A suspeita é a matriz
+  de cor do vibrant (função 45), mas não está confirmada. EAGL V45 (fork
+  `d54e630`, run `47171396629`) escreve, para cada desenho sem programa da
+  sonda, a função, os números dela e o pixel antes do desenho.
+- 2026-12-03 — Pacote EAGL V45 (run `47171396629`, `libs21eagl`
+  `2174f346…`; os outros sete iguais). Mesmo teste com a sonda, terminando
+  com a Central de Controle aberta.
