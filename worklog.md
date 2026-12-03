@@ -5461,3 +5461,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 - 2026-12-03 — Kit 49 (`00823ea0…`): kernel `5fbded6d…` (0181-0192,
   conferido pelo hash e pelas marcas do 0191/0192), mesmos parâmetros do kit
   48. Para testar junto com o pacote EAGL V37.
+- 2026-12-03 — Log 35 (kit 49 + V37): o relógio some porque o programa
+  dele desenha com uma textura recém-criada que nenhuma função que o EAGL
+  troca preenche. Suspeita: o `-texImageIOSurface:` de 8 argumentos do
+  `EAGLContext`, que ainda era o da Apple. Pacote EAGL V38 (fork `63afff2`,
+  run `47102531600`, `libs21eagl` `863fae34…`) troca esse método também e
+  lista no log os métodos do `EAGLContext`. Os outros sete arquivos são os
+  mesmos bytes. Testar com o kit 49 (kernel igual).
+- 2026-12-03 — Tracker: "Keyboard input" marcado `works` (teclado na tela;
+  evidência em `docs/references/tracker-s21u-20261203-keyboard.md`, commit
+  `b2dbc90`). Teclados USB/Bluetooth, S Pen e ditado não testados.
