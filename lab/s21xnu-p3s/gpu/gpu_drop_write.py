@@ -36,8 +36,8 @@ GPU_AFTER_IMAGE = 4096         # 16 MiB depois do fim da imagem
 ENTRY = 160
 DEST = "/usr/bin/"
 
-# mesa-ios.yml do fork rguisantos/s21xnu, run 46897465950 (commit b432037); libs21eagl da run 47102531600
-# (commit 63afff2, EAGL V38: troca também o -texImageIOSurface de 8 argumentos e lista os métodos do EAGLContext); os outros sete são os mesmos bytes
+# mesa-ios.yml do fork rguisantos/s21xnu, run 46897465950 (commit b432037); libs21eagl da run 47108105467
+# (commit d1db812, EAGL V39: install() volta a rodar ao carregar; mantém o teste da V38); os outros sete são os mesmos bytes
 ARTEFATO = {
     "libEGL.1.dylib": "72ae3d6e5a174897b11487439310f71c5ddbcffc63f84e3c3091530fc44357ed",
     "libEGL.dylib": "273bf66741266f47af5274a4268d18e57464a0ae936c07b441accafec2600b98",
@@ -45,7 +45,7 @@ ARTEFATO = {
     "libGLESv2.dylib": "42294d28442171ee9eb64f128d4a3e2d6c7fefd5a59dc1b7b7e58080a472d6b6",
     "libgallium-26.2.4.dylib": "ee914f4008aec912d654564e6332bc2d07b805c99bcf0185ca7f16b12edb9b49",
     "libs21drm.dylib": "5752b16c5f49a9795ee46d3571590ef04cd46453f2e40a27d737b8460ce6a52c",
-    "libs21eagl.dylib": "863fae34d90742ef50c61dc75da20035832b32a124ea5d89f02e4c2696be157c",
+    "libs21eagl.dylib": "0e7cdc43cf1b70bc1d8936795542cc8066f4f720c551c605ab544a22964e796f",
     "s21-gpu-test": "a00d00ff4584e7b637d2c13619244895c3debae8fded33ffb9063ef7c6f3b6ea",
 }
 

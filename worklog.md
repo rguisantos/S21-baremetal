@@ -5479,3 +5479,5 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   contra 4,4 ms; 900 de 900 com flush completo; CPUs a 92-96 °C). O relógio
   visível não prova nada sobre o método de 8 argumentos. EAGL V39 (fork
   `d1db812`, run `47108105467`) corrige e o build agora recusa esse erro.
+- 2026-12-03 — Pacote EAGL V39 (run `47108105467`, `libs21eagl`
+  `0e7cdc43…`; os outros sete iguais). Testar com o kit 49.
