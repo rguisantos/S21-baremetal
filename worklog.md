@@ -5609,3 +5609,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
       só, abaixo de 4 GB.
     - 0195: lê, sem escrever, as janelas da DECON0 e os canais DPP.
   - Plano da tela sem cópia em `docs/p3s-tela-sem-copia.md`. Kit 50 = 0193–0195.
+- 2026-12-03 — Builds verdes:
+  - EAGL V47: mesa-ios `47218690501`, `libs21eagl` `2341d3e1…`; os outros
+    sete iguais. Pacote V47; testar com `--gl-args 'glsb3=1'`.
+  - Kernel 0181–0195: xnu `47220159186` (fork `17e78a4`), `kernel.development.sweet`
+    `d7447648…`. O log do build mostra 0193, 0194 e 0195 aplicados. Kit 50
+    sai quando o arquivo chegar (mesmos parâmetros do kit 49).
