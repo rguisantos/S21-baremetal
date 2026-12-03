@@ -5550,3 +5550,26 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 - 2026-12-03 — Pacote EAGL V45 (run `47171396629`, `libs21eagl`
   `2174f346…`; os outros sete iguais). Mesmo teste com a sonda, terminando
   com a Central de Controle aberta.
+- 2026-12-03 — Log 43 (kit 49 + V45 com a sonda): nenhum desenho sem
+  programa sabe a sua função. No quadro 311, o desenho 78 (programa 0,
+  textura 95 167x371, scissor 126,420 162x162) escreveu `no program:
+  function 90 (not known), 0 numbers`. O pixel antes dele era 23,77,105 e
+  depois ficou 255,255,255. 90 é o "ainda não conhecida" da EAGL: só
+  `hakios_gl_function_values()` diz a função, e quem a chama é o
+  `ca_hooks.c` do port do S7 (a parte do `inject.c` do HakiOS que vigia
+  `GLESContext::function_uniform()`), que não veio para o S21. Nenhum log
+  de 19 a 43 tem uma linha de função. Então todo desenho sem programa saiu
+  como imagem comum: a máscara do vibrancy do botão virou um disco branco,
+  e vibrancy, matrizes de cor e desfoques nunca rodaram. EAGL V46 (fork
+  `cffc01d`, run `47185453033`) importa o `ca_hooks.c` (MIT, com a
+  aprovação do usuário). O nosso root é o mesmo cache iPhone X 20H392 para
+  o qual ele foi escrito, e ele confere as duas entradas da vtable antes de
+  trocar. Ele escreve o que fez em cada resumo ("V46 CoreAnimation
+  hooks:"). Também nos logs 42 e 43: `drop: /usr/bin/libs21eagl.dylib:
+  write failed (err 0, 673056 bytes)`. O kernel 0176 abre com O_TRUNC, mas
+  não encurta o arquivo, então os 457872 bytes novos ficam sobre o começo
+  do arquivo antigo, mais comprido. A biblioteca carrega (as linhas da V45
+  estão no log 43), mas a conferência de tamanho falha. Corrigir no
+  próximo kernel.
+- 2026-12-03 — Pacote EAGL V46 (run `47185453033`, `libs21eagl`
+  `06157cb1…`; os outros sete iguais). Mesmo teste com a sonda.
