@@ -5410,3 +5410,18 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   (`46790c15…`); os outros sete arquivos do artefato são os mesmos bytes, e
   o `gpu_drop_write.py` foi atualizado com esse hash. Kit 48 (`87bbbefa…`):
   mesmo kernel do 47, sem o trace por área.
+
+- 2026-12-03 — Log 32 (kit 48 + EAGL V34): **sem faixa preta**, mas o
+  relógio some no lugar dela. O V34 pulou 256 desenhos com textura vazia
+  até o quadro 1032 e não houve ligação perdida entre threads. O histórico
+  mostra que, no quadro 156, o CoreAnimation pôs uma superfície de tela
+  cheia (IOSurface 57) na textura 61, desenhou nela e **apagou** a 61. Do
+  quadro 157 em diante, ele continua ligando a 61 para desenhar o relógio,
+  e um nome apagado e ligado de novo vira uma textura vazia. Quatro
+  eventos por textura não bastaram para ver o que a 61 era antes. Nesse
+  teste os quadros ficaram em 32-37 ms porque o celular ligou quente do
+  carregamento (FG TEMP 46 C) e os clocks ficaram limitados até ~130 s.
+- EAGL V35 (fork `d68ab58`, mesa-ios `47031412168`, libs21eagl
+  `051526f1…`): 10 eventos por textura, repetições contadas, e também os
+  `glGenTextures` e os anexos a framebuffer; uma linha por episódio.
+  `gpu_drop_write.py` atualizado com o novo hash.
