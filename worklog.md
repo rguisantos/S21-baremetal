@@ -5335,3 +5335,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   3932 2722 2758 1636 1626 2758 1552 200) bate com o que o kernel do iOS leu.
   O termistor da bateria está aberto neste aparelho (bateria sem o sensor,
   ou contato), não é erro do 0187; o 0188 volta ao FG TEMP nesse caso.
+
+- 2026-12-02 — A faixa preta, pelo usuário: um retângulo preto só sobre o
+  relógio (topo esquerdo), que fica até fechar o app ou voltar à home. A
+  sonda do 0186 exigia preto em toda a faixa x 40-300 e não disparou. Fork
+  0189 (`fc3203a`): 96 pontos dentro da caixa do texto do relógio (x
+  120-210, y 55-85); todos pretos, com a linha abaixo da barra não toda
+  preta, marcam o começo, e a linha do log traz a extensão do retângulo.
+  Testado no host com barras claras e escuras (sem alarme falso) e com uma
+  caixa preta. O CI do 0188 foi cancelado e substituído pelo
+  `47007803585` (0188 + 0189). Kit 46 = 0188 + 0189.
