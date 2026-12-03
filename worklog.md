@@ -5505,3 +5505,11 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   bind de cada textura nova.
 - 2026-12-03 — Pacote EAGL V41 (run `47126046247`, `libs21eagl`
   `d2a5a6a0…`; os outros sete iguais). Testar com o kit 49.
+- 2026-12-03 — Log 39 (kit 49 + V41): entre o segundo glGenTextures do
+  snapshot e o desenho vazio, o iOS não faz nenhuma chamada sobre a textura
+  ("40 bound new at f636, then 1 call: DrawElements"). Então o desenho é do
+  nome antigo, a textura do snapshot apagada no quadro anterior, e o Mesa
+  entrega esse nome de novo na hora. A V36 só guardava texturas pequenas, e
+  essas são do tamanho da tela e usam a memória da IOSurface. EAGL V42 (fork
+  `ad0c5c2`, run `47131808840`) guarda também essas texturas, por 120
+  quadros e no máximo 8 de cada vez.
