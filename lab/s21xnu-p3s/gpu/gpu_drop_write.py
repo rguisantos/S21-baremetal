@@ -12,6 +12,11 @@ Rodar como root no Android (Termux), com o zip do artefato extraído numa pasta:
   su -c "... gpu_drop_write.py PASTA"                          # simula
   su -c "... gpu_drop_write.py PASTA --confirmar GRAVAR-GPU"   # grava e relê
   su -c "... gpu_drop_write.py --conferir"                     # só relê
+  su -c "... gpu_drop_write.py PASTA --gl-args 'gltrace=1-99999 ...' --confirmar GRAVAR-GPU"
+
+--gl-args põe também /usr/bin/s21-gl.args no pacote (EAGL V43 o lê junto com os
+boot-args): uma linha curta de opções do EAGL (gl.../vblur=..., só letras,
+números e , . - _), sem precisar de outra imagem de boot.
 
 O pacote fica GPU_AFTER_IMAGE blocos depois do fim da imagem do iOS (o blob do
 Wi-Fi fica em +16 e tem menos de 2 MiB), dentro do trecho do iOS e da janela
@@ -23,6 +28,7 @@ u32 modo, u32 livre, sha256[32], 16 livres; cada arquivo começa num bloco novo.
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 
@@ -82,6 +88,19 @@ def parse_pack(head):
         first, size, mode, _ = struct.unpack_from("<IIII", head, e + 96)
         out.append((path, first, size, mode, head[e + 112:e + 144].hex()))
     return out
+
+
+GL_ARGS_PATH = DEST + "s21-gl.args"
+GL_ARGS_TOKEN = re.compile(r"^(gl[a-z_]*|vblur|s21glerr|touch_lat)=[0-9A-Za-z,._-]{1,40}$")
+
+
+def gl_args_file(text):
+    """A linha de opções do EAGL para /usr/bin/s21-gl.args, conferida token a token."""
+    words = text.split()
+    need(0 < len(words) <= 12 and len(text) <= 200, "--gl-args: de 1 a 12 opções, até 200 caracteres")
+    for w in words:
+        need(GL_ARGS_TOKEN.match(w) is not None, "--gl-args: opção não aceita: %r" % w)
+    return (GL_ARGS_PATH, (" ".join(words) + "\n").encode(), 0o644)
 
 
 def load_artifact(src):
@@ -149,9 +168,13 @@ def main(argv):
                 print("%s: %d bytes, modo %o, sha256 %s ok" % (path, size, mode, sha[:16]))
             print("pacote íntegro no bloco %d. Boot-arg: s21drop=%d" % (blk, blk))
             return 0
-        pos = [a for a in argv if not a.startswith("--") and a != arg("--confirmar")]
-        need(len(pos) == 1, "uso: gpu_drop_write.py PASTA [--confirmar %s] | --conferir" % WORD)
-        pack = build_pack(load_artifact(pos[0]))
+        pos = [a for a in argv if not a.startswith("--") and a not in (arg("--confirmar"), arg("--gl-args"))]
+        need(len(pos) == 1, "uso: gpu_drop_write.py PASTA [--gl-args 'OPÇÕES'] [--confirmar %s] | --conferir" % WORD)
+        files = load_artifact(pos[0])
+        if arg("--gl-args") is not None:
+            files.append(gl_args_file(arg("--gl-args")))
+            print("gl.args: %s" % files[-1][1].decode().strip())
+        pack = build_pack(files)
         print("pacote: %d bytes (%d blocos) para o bloco %d da %s; imagem termina em %d"
               % (len(pack), len(pack) // BLOCK, blk, part, start + rec["blocks"]))
         need(blk >= start + rec["blocks"] + 16 + 1024 and blk + len(pack) // BLOCK <= hi,

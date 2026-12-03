@@ -5515,3 +5515,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   quadros e no máximo 8 de cada vez.
 - 2026-12-03 — Pacote EAGL V42 (run `47131808840`, `libs21eagl`
   `b8afff2a…`; os outros sete iguais). Testar com o kit 49.
+- 2026-12-03 — Log 40 (kit 49 + V42): o relógio não sumiu, mesmo tentando.
+  O kernel não guardou nenhuma linha gl-at, nem desenho vazio nem nome
+  guardado sendo usado de novo. Então o caso do snapshot pode só não ter
+  acontecido, e falta confirmar que foi a V42. Os botões da Central de
+  Controle continuam brancos com o painel todo aberto. Puxando devagar, os
+  ícones aparecem. Como não houve desenho vazio, a causa é outra: o material
+  ou a vibração. `gpu_drop_write.py --gl-args` grava /usr/bin/s21-gl.args no
+  pacote, que a V43 (fork `18e0ee7`) lê. Assim dá para ligar a sonda
+  gltrace_place sobre um botão sem outra imagem de boot.

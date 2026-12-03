@@ -74,3 +74,18 @@ class Tests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_gl_args_file_accepts_eagl_options():
+    path, data, mode = g.gl_args_file("gltrace=1-99999 gltrace_place=205,448,235,478 gltrace_look=1")
+    assert path == "/usr/bin/s21-gl.args" and mode == 0o644
+    assert data == b"gltrace=1-99999 gltrace_place=205,448,235,478 gltrace_look=1\n"
+    pack = g.build_pack([(path, data, mode)])
+    assert g.parse_pack(pack[:4096])[0][0] == "/usr/bin/s21-gl.args"
+
+
+def test_gl_args_file_refuses_other_text():
+    import pytest
+    for bad in ["", "rm -rf /", "gltrace=1;reboot", "foo=1", "gltrace=$(id)", "glx=" + "1" * 50]:
+        with pytest.raises(g.Refused):
+            g.gl_args_file(bad)
