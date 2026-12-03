@@ -5534,3 +5534,5 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   scissor as mantém longe do botão. Não houve nenhum snapshot (0 texturas de
   IOSurface guardadas) nem desenho vazio. EAGL V44 (fork `3a16e4b`, run
   `47158859184`) tira da lista os desenhos que o scissor afasta.
+- 2026-12-03 — Pacote EAGL V44 (run `47158859184`, `libs21eagl`
+  `0ee6339a…`; os outros sete iguais). Mesmo teste com a sonda.
