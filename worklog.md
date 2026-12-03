@@ -5313,3 +5313,18 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `46997244568`, conferido pelo hash e pelas marcas `dvfs tmu: step cpu`,
   `chg: battery thermistor (PMIC GPADC ch 5)`, `fb band:`, `user lines
   dropped`), mesmos parâmetros e linha de comando do kit 44.
+
+- 2026-12-02 — Log 29 (kit 45, carregando): **o térmico em degraus
+  funcionou**. Os núcleos grandes pararam em 80 C (no kit 43, no mesmo uso,
+  chegaram a 86 C com quatro cortes totais em 20 s); só o degrau 1 entrou.
+  GL de 7,8-8,8 ms por quadro, o melhor até agora. O GPADC responde: o
+  carregador (canal 4) e a porta USB (canal 1) dão temperaturas plausíveis,
+  mas o canal 5 (bateria, pela DTS) leu 3930, além do fim da tabela, e o iOS
+  recebeu -20,0 C. Fork 0188 (`5d60793`, CI `47006598264`): leitura fora da
+  tabela não vale e volta ao FG TEMP, e os 13 canais vão uma vez para o log.
+  O TE do painel mede 60,35-60,40 Hz contra o vsync de 60,00 Hz do software.
+  A queda do Ajustes agora veio com backtrace: o CoreImage chamou um ponteiro
+  nulo ao desenhar um ícone (MobileIcons). A faixa preta apareceu 2 vezes,
+  mas a sonda não marcou: o formato ou a posição não batem com os pontos
+  medidos. O rapportd caiu no boot com SIGBUS, como o identityservices no
+  log 27.
