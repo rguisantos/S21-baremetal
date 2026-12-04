@@ -5682,3 +5682,14 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   muda pelo `random-seed`. No log, procurar: `S21CI-kernel: SpringBoard`,
   `user: S21CI:`, a falta de `crash: SpringBoard ... CoreImage`, e
   `bo refused` se o travamento da fonte e do Negrito voltar.
+- 2026-12-04 — Log 48 (kit 51): a tela inicial veio com o Negrito ligado
+  (`user: S21CI: SpringBoard: CoreImage's OpenGL ES fallback answers nil`).
+  O backboardd caiu duas vezes no editor da tela de bloqueio, ao pôr um
+  widget e quando os estilos do relógio subiram:
+  `crash: backboardd[313] #2 sig 11` aos 246.6 s. Não houve erro de GL nem
+  `bo refused`, com uns 580 MB de 1024 em uso. O crash #2 veio sem rastro, e
+  o #1 (que tinha rastro) saiu do buffer. Kernel 0198 (fork 2caebbd, run
+  47256571269, `370ebaed…`): rastro nos 3 primeiros crashes de cada nome; as
+  linhas `crash:` ganham um buffer próprio, repetido por último; as linhas
+  `fb scaler open by` ficam reduzidas. Kit 52 (`8db47774…`, `kit52-boot.img.gz`
+  `a2859e69…`), com a mesma linha de comando do kit 51.
