@@ -5108,9 +5108,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `pool exhausted` nem `bo map failed` em mais de 3400 quadros; 18,4 ms por
   quadro em média depois de 3000 quadros, 19,4 ms depois de 3400. Você: "está
   rápido", com travadinhas ao abrir alguns aplicativos e uma área preta em
-  volta do relógio no Fotos que sumiu ao reabrir. O log mostra a travada: um
-  envio de trabalho à GPU esperou 7,1 s e depois 16,8 s pela trava do driver
-  (`S21DRM: timing ... lock max=16779538 ns`). Causa provável: criar um buffer
+  volta do relógio no Fotos que sumiu ao reabrir. (Correção em 02/12, log 27: aqui
+  estava escrito que um envio à GPU esperou 7,1 s e 16,8 s pela trava do
+  driver; o contador `lock max=16779538 ns` é em nanossegundos: 16,8 ms, uma
+  cópia de tela, não uma travada.) Causa provável: criar um buffer
   da GPU (11,5 MB de memória fixa zerada para uma tela cheia) e fixar as
   páginas de uma IOSurface eram feitos com essa trava segurada, e isso pode
   esperar segundos por memória livre justo quando um app abre. Fork 0181: esse
@@ -5183,10 +5184,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   processo encerrado (no kit 41 eram vários). 9,8 ms de GL por quadro (41:
   11,2-13,1; 40: 13,1-14,0); o Wi-Fi sobe em 11 s (era 17 s). Fora do
   carregador, 60-75 °C e sem limitação térmica. Você: "igual a um foguete da
-  NASA"; travou uma vez ao abrir o Safari e voltou. No log, uma espera de
-  16,8 s pela trava da GPU logo depois de um app compilar shaders novos; o
-  registro de "long hold" não mostra quem segurou (limite de 32 linhas por
-  boot, ou um caminho sem registro). Próximo kernel: registro com horário e
+  NASA"; travou uma vez ao abrir o Safari e voltou. (Correção em 02/12, log 27:
+  aqui estava escrito "uma espera de 16,8 s pela trava da GPU"; o contador é
+  em nanossegundos, eram 16,8 ms, uma cópia de tela. A causa da travada do
+  Safari não aparece nesses números.) Próximo kernel: registro com horário e
   sem limite, e o patch do gatilho TE para as listras.
 
 - 2026-12-02 — Fork 0184 (run 46971082273, kernel `70973ba7…`): **cópia para
@@ -5215,3 +5216,547 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 - 2026-12-02 — Kit 43 (`10212932…`): kernel `70973ba7…` (0184, conferido pelo
   hash e pelas marcas `gpucomp te: on` e `long %s: %s` no binário), 8 núcleos,
   `--ram-mb 4096`, `sweette=1`; linha de comando com 481 bytes.
+
+- 2026-12-02 — Tracker: `iosonand-perf-20261202.sh` rodou no Termux sem
+  erro: `gpu` (histórico 1722), `thermal` → in-progress (1723), registro da
+  GPU 76-102 (9,8-13,1 ms por quadro), problema 16 → fixed, problema 19 novo
+  (travada rara ao abrir o Safari), melhor resultado do fork 768 (8 núcleos,
+  4 GB) e atualização 44 na página do aparelho. Textos já velhos que ficam
+  para o próximo script: a causa do 16 ainda diz que o 0183 não foi
+  confirmado, e a do 18 diz o mesmo do 0182 (ambos confirmados nos logs
+  24-26). O log copiado nesta rodada ainda era o 26 (kit 42): o kit 43 não
+  tinha rodado.
+
+- 2026-12-02 — Log 27 (kit 43, 0184 com `sweette=1`): o portão do TE funciona
+  como planejado. Em 3900 cópias, o bit de ocioso apareceu antes de todas,
+  sem nenhum estouro de tempo; espera média de 1,3 ms e máxima de 6,6 ms.
+  Isso bate com uma transferência para o painel de ~6,6 ms em cada quadro de
+  16,7 ms. A trava da GPU nunca foi segurada nem esperada por mais de 24 ms
+  no boot inteiro, e nenhuma linha "long" apareceu.
+  **Correção:** os valores `lock max`/`job max` do S21DRM são em
+  nanossegundos. As "esperas de 7,1 s e 16,8 s" citadas desde o log 22 (aqui,
+  no NOTES do fork, nos textos do 0181/0184 e no problema 19 do tracker) eram
+  7,1 ms e 16,8 ms, uma cópia de tela. Corrigido nos arquivos (fork
+  `136782b`); o tracker será corrigido no próximo script. A travada do Safari
+  continua sem causa conhecida. GL: 13,6-14,2 ms por quadro (kit 42: 9,8);
+  esta sessão esquentou carregando (4 vezes "HOT" entre 140 e 160 s) e a
+  espera do TE acontece com a trava da GPU segurada. Falta saber pelo
+  usuário: as listras sumiram? As animações pularam quadros (um TE que cai
+  durante a cópia é pulado)? Novos: crash do identityservices (SIGBUS, ~24 s)
+  e do Ajustes (SIGSEGV, 150,7 s).
+
+- 2026-12-02 — O Ajustes fechou ao tocar em Notificações (é o SIGSEGV de
+  150,7 s do log 27; a primeira queda, a que tem o backtrace, ficou na parte
+  perdida do log). Fork 0185 (`7fc4461`, CI rodando): as linhas `bo
+  create/map/free` (uma por buffer, enchiam o log em ~25 s) viram contagens
+  no resumo da cópia de tela (`sweetbolog=1` volta ao antigo), para o log
+  guardar a sessão inteira; e o portão do TE passa a contar quantas vezes o
+  HW_TE_CNT anda com o gatilho mascarado, o que mede se a máscara pula
+  atualizações do painel (engasgo). Kit 44 = kit 43 + 0185, mesmos
+  parâmetros.
+
+- 2026-12-02 — Tracker: página do aparelho conferida. Evidência nova em
+  `docs/references/tracker-s21u-20261202-te.md` (`aabd16e`): kit 43/log 27
+  e a correção ns/s. Script `lab/s21xnu-p3s/tracker/iosonand-fix-20261202.sh`
+  (rodar no Termux): detalhe da GPU (0184 já rodou), problema 19 com título e
+  causa corrigidos (16,8 ms, não 16,8 s), causa do 16 corrigida, causa do 18
+  com o que o 0184 fez, melhor resultado do fork s21xnu e a linha de resumo do
+  aparelho (`device-set --best-result`; se o tracker recusar, o script avisa e
+  segue).
+
+- 2026-12-02 — Tracker: `iosonand-fix-20261202.sh` rodou sem erro. GPU
+  (histórico 1725, kits 37-43), problemas 19 (título e causa corrigidos), 16
+  (causa corrigida) e 18 (o que o 0184 fez) atualizados; melhor resultado do
+  fork s21xnu (id 769) e a linha de resumo do aparelho (`device-set
+  --best-result`, aceito para o mantenedor). O "status: unknown" do aparelho
+  não tem opção no `device-set`.
+
+- 2026-12-02 — Kit 44 (`2b9e8f39…`): kernel `b2063039…` (0181-0185, CI
+  `46983332424`, conferido pelo hash e pelas marcas `gpucomp bo: %llu
+  created`, `it moved during`, `sweetbolog`), mesmos parâmetros do kit 43
+  (8 núcleos, `--ram-mb 4096`, `sweette=1`); linha de comando idêntica.
+
+- 2026-12-02 — Log 28 (kit 44): **as listras sumiram** (relato do usuário),
+  com o 0184 ligado (`sweette=1`): 2700 cópias, ocioso em todas, nenhum
+  estouro; espera média 1,2-1,3 ms. O `HW_TE_CNT` conta os TE do painel
+  (+3286 entre 119 e 173 s, ~61 Hz) e andou durante 25% das cópias: nesses
+  quadros o painel manteve o último quadro inteiro e o novo saiu no TE
+  seguinte. GL 9,1-10,0 ms por quadro fora do carregador. A faixa preta no
+  relógio aparece no Fotos e em outros apps depois de abrir e fechar rápido.
+  O Ajustes foi fechado pelo alternador antes do SIGSEGV em Notificações, e
+  por isso a queda veio sem backtrace. Fork 0186 (`a515047`, CI rodando):
+  backtrace na primeira queda por sinal de cada processo mesmo depois de um
+  kill; menos linhas do EAGL no log (`sweetuserlog=1`); taxa de TE em Hz; e
+  uma sonda que registra com horário quando a área do relógio fica preta
+  (`fb band: ...`). Tracker: evidência em
+  `docs/references/tracker-s21u-20261202-stripes.md` (`d31b168`) e o script
+  `lab/s21xnu-p3s/tracker/iosonand-stripes-20261202.sh` (problema 18 →
+  fixed, título/causa do 17, detalhe da GPU, atualização na página).
+
+- 2026-12-02 — Itens 1 e 2 do Jesvi-iOS (ideia e método; nenhum código
+  deles): fork 0187 (`a96aae6`, CI `46997244568`). **Térmico em degraus:**
+  a zona de CPU mais quente e a da GPU dão um degrau cada (78/82/86/92 C,
+  soltos 4 C abaixo); cada degrau tira um nível do topo da escada daquele
+  grupo no governador, e só o degrau 4 é o corte total de antes
+  (`sweettsteps=0` volta ao antigo). **Temperatura real da bateria:** no
+  S21 Ultra o termistor não está no ADC do processador (como no S20), e sim
+  no GPADC do PMIC S2MPS23, lido pelo ACPM no canal 14 (DTS do p3s:
+  `battery,thermal_source = ADC`, `adc-temp` = canal 5; driver
+  `s2mps23_adc.c` do kernel da Samsung, Exy2100-LOS `1c0a146`). Cinco
+  leituras, descarta a maior e a menor, tabela da DTS. Ela passa a valer
+  para os níveis térmicos da bateria e para o iOS; o FG TEMP (parado) fica
+  de reserva (`sweetbattadc=0` volta ao antigo). Carregador (canal 4) e
+  porta USB (canal 1) vão para o log uma vez por minuto. Kit 45 = 0186 +
+  0187.
+
+- 2026-12-02 — Kit 45 (`d6a24c1c…`): kernel `49e02239…` (0181-0187, CI
+  `46997244568`, conferido pelo hash e pelas marcas `dvfs tmu: step cpu`,
+  `chg: battery thermistor (PMIC GPADC ch 5)`, `fb band:`, `user lines
+  dropped`), mesmos parâmetros e linha de comando do kit 44.
+
+- 2026-12-02 — Log 29 (kit 45, carregando): **o térmico em degraus
+  funcionou**. Os núcleos grandes pararam em 80 C (no kit 43, no mesmo uso,
+  chegaram a 86 C com quatro cortes totais em 20 s); só o degrau 1 entrou.
+  GL de 7,8-8,8 ms por quadro, o melhor até agora. O GPADC responde: o
+  carregador (canal 4) e a porta USB (canal 1) dão temperaturas plausíveis,
+  mas o canal 5 (bateria, pela DTS) leu 3930, além do fim da tabela, e o iOS
+  recebeu -20,0 C. Fork 0188 (`5d60793`, CI `47006598264`): leitura fora da
+  tabela não vale e volta ao FG TEMP, e os 13 canais vão uma vez para o log.
+  O TE do painel mede 60,35-60,40 Hz contra o vsync de 60,00 Hz do software.
+  A queda do Ajustes agora veio com backtrace: o CoreImage chamou um ponteiro
+  nulo ao desenhar um ícone (MobileIcons). A faixa preta apareceu 2 vezes,
+  mas a sonda não marcou: o formato ou a posição não batem com os pontos
+  medidos. O rapportd caiu no boot com SIGBUS, como o identityservices no
+  log 27.
+
+- 2026-12-02 — No Android, o mesmo aparelho lê o mesmo: `batt_temp=-200`
+  (-20,0 C), `batt_temp_adc=3926`; carregador 38,8 C (adc 1382), USB 33,2 C
+  (adc 1646). O GPADC cru do Android (canais 0-12: 1219 1645 1358 690 1381
+  3932 2722 2758 1636 1626 2758 1552 200) bate com o que o kernel do iOS leu.
+  O termistor da bateria está aberto neste aparelho (bateria sem o sensor,
+  ou contato), não é erro do 0187; o 0188 volta ao FG TEMP nesse caso.
+
+- 2026-12-02 — A faixa preta, pelo usuário: um retângulo preto só sobre o
+  relógio (topo esquerdo), que fica até fechar o app ou voltar à home. A
+  sonda do 0186 exigia preto em toda a faixa x 40-300 e não disparou. Fork
+  0189 (`fc3203a`): 96 pontos dentro da caixa do texto do relógio (x
+  120-210, y 55-85); todos pretos, com a linha abaixo da barra não toda
+  preta, marcam o começo, e a linha do log traz a extensão do retângulo.
+  Testado no host com barras claras e escuras (sem alarme falso) e com uma
+  caixa preta. O CI do 0188 foi cancelado e substituído pelo
+  `47007803585` (0188 + 0189). Kit 46 = 0188 + 0189.
+
+- 2026-12-02 — Kit 46 (`d935ff4e…`): kernel `a10566f8…` (0181-0189, CI
+  `47007803585`, conferido pelo hash e pelas marcas `fb band: black box`,
+  `outside the battery table`, `gpadc raw ch0-12`), mesmos parâmetros do
+  kit 45. O usuário perguntou de 120 Hz: o painel suporta; falta enviar os
+  comandos de modo pelo DSI, avisar o iOS e caber em 8,3 ms por quadro (hoje
+  ~8 ms de GL + ~5 ms de cópia). Ordem combinada: tela direta (DPP lendo a
+  imagem do iOS, dois buffers) antes de 120 Hz.
+
+- 2026-12-02 — Log 30 (kit 46), foto e vídeo: o 0188 funcionou (`GPADC ch 5
+  reads 3926, outside the battery table ... FG TEMP 35.6 C kept`; GPADC cru
+  igual ao do Android). O TE ficou em 60,34-60,42 Hz. A faixa preta
+  apareceu no Fotos. Medida nos quadros do vídeo, na imagem do iOS (1125 x
+  2436 px), a faixa ocupa x 73-197, y 38-89; o texto do relógio ocupa x
+  79-203, y 48-84. A sonda do 0189 ia até x 210, além da borda direita da
+  faixa, e não disparou. Fork 0190 (`f89eebc`, CI `47014346969`):
+  - a sonda olha dentro da faixa (x 100-180, y 55-80, 102 pontos escuros) e
+    exige uma caixa: a área escura precisa terminar perto nos quatro lados.
+    Um fundo ou uma foto preta não contam;
+  - as linhas `gl-at:` do EAGL (`gltrace_place`: textura, formato,
+    programa, cor e blend de cada desenho sobre o relógio) ficam guardadas
+    inteiras no kernel (as últimas 48), em vez de serem cortadas em 152
+    caracteres e de encherem o log;
+  - a primeira faixa congela essas linhas, e o reboot por vol+ vol- as
+    imprime no fim do log.
+  Testado no host. O kit 47 usa `gltrace_at=20 gltrace_frames=4000000000
+  gltrace_place=100,55,180,80`.
+
+- 2026-12-02 — Queda do Ajustes > Notificações (só leitura, nada
+  importado): o backtrace (`pc 0x0`, CoreImage, chamado pelo MobileIcons)
+  bate com o que o Jesvi-iOS documentou (docs/ru/metal.md, seção 7,
+  `1b184e5`). No iOS 16, o CIContext padrão vai pelo caminho OpenGL ES e,
+  sem EAGLContext no processo, `CI::GLContext::init()` chama um ponteiro
+  nulo. Aqui o libs21eagl só entra no backboardd, então o Ajustes não tem
+  EAGLContext. Não confirmado: falta o shared cache para dar nome ao
+  endereço.
+
+- 2026-12-02 — Kit 47 (`c21bef7c…`): kernel `3b2a5b48…` (0181-0190, CI
+  `47014346969`, conferido pelo hash e pelas marcas `gl-at kept` e `black
+  box over the clock`). Mesmos parâmetros do kit 46, mais `gltrace_at=20
+  gltrace_frames=4000000000 gltrace_place=100,55,180,80` (linha de comando
+  com 549 de 608 caracteres). Teste: abrir e fechar apps até a faixa
+  aparecer, deixá-la uns 5 s e terminar com vol+ vol- por 3 s, que imprime
+  as linhas congeladas.
+
+- 2026-12-02 — Log 31 (kit 47): **a faixa preta foi pega.** A sonda do 0190
+  disparou duas vezes (74,1 s e 82,6 s), com a caixa em x 79-198, y 55-107,
+  preto puro, bordas brancas. O reboot por vol+ vol- imprimiu as linhas de
+  desenho congeladas. Em cada quadro, um único desenho cobre exatamente a
+  caixa: o do próprio texto do relógio (programa de tinta alfa, cor preta,
+  blend pré-multiplicado). A textura usada estava vazia (0 x 0), e o
+  OpenGL ES lê textura vazia como preto opaco, então o retângulo inteiro do
+  texto sai preto. Meio segundo antes, essa textura era a cópia sem cópia
+  da IOSurface do texto do relógio. Ainda não se sabe por que ficou vazia
+  (nome apagado e reaproveitado, ou ligação perdida entre os contextos GL
+  por thread).
+- EAGL V34 (fork `2877fcd`, mesa-ios run `47024838673`): antes de cada
+  desenho do CoreAnimation que usa a unidade 0, pergunta o tamanho da
+  textura ligada de verdade nessa thread. Se a ligação se perdeu, liga de
+  novo. Se a textura está vazia, não desenha: o relógio some nesses quadros
+  em vez de virar caixa preta. As 14 primeiras ocorrências vão para o log
+  com o histórico do nome da textura. Só o `libs21eagl.dylib` mudou
+  (`46790c15…`); os outros sete arquivos do artefato são os mesmos bytes, e
+  o `gpu_drop_write.py` foi atualizado com esse hash. Kit 48 (`87bbbefa…`):
+  mesmo kernel do 47, sem o trace por área.
+
+- 2026-12-03 — Log 32 (kit 48 + EAGL V34): **sem faixa preta**, mas o
+  relógio some no lugar dela. O V34 pulou 256 desenhos com textura vazia
+  até o quadro 1032 e não houve ligação perdida entre threads. O histórico
+  mostra que, no quadro 156, o CoreAnimation pôs uma superfície de tela
+  cheia (IOSurface 57) na textura 61, desenhou nela e **apagou** a 61. Do
+  quadro 157 em diante, ele continua ligando a 61 para desenhar o relógio,
+  e um nome apagado e ligado de novo vira uma textura vazia. Quatro
+  eventos por textura não bastaram para ver o que a 61 era antes. Nesse
+  teste os quadros ficaram em 32-37 ms porque o celular ligou quente do
+  carregamento (FG TEMP 46 C) e os clocks ficaram limitados até ~130 s.
+- EAGL V35 (fork `d68ab58`, mesa-ios `47031412168`, libs21eagl
+  `051526f1…`): 10 eventos por textura, repetições contadas, e também os
+  `glGenTextures` e os anexos a framebuffer; uma linha por episódio.
+  `gpu_drop_write.py` atualizado com o novo hash.
+
+- 2026-12-03 — Log 33 (kit 48 + EAGL V35): a história inteira, igual nos
+  seis episódios. A textura do relógio fica ligada por minutos e o
+  CoreAnimation a apaga quando a barra de status sai da tela. Ao abrir ou
+  fechar um app, a "foto" da tela ganha uma textura nova, e o Mesa devolve
+  na hora o número que acabou de ser liberado (ela é usada e apagada; o
+  número é devolvido de novo). No quadro seguinte, o relógio é desenhado
+  pedindo o número antigo, sem nada carregado nele. Quadros de 8,3-8,6 ms.
+- EAGL V36 (fork `06005b9`, mesa-ios `47035890919`, libs21eagl
+  `96fc7ea3…`): uma textura pequena (até 512x512) que o CoreAnimation
+  apaga fica viva com o mesmo número até passar 300 quadros sem uso (no
+  máximo 32). Assim o número não é reaproveitado, e o relógio encontra a
+  imagem dele. `glkeep=0` desliga. `gpu_drop_write.py` atualizado.
+
+- 2026-12-03 — Log 34 (kit 48 + EAGL V36): o relógio continua sumindo, e
+  nenhuma textura guardada foi pedida de novo. Os dez episódios seguem a
+  mesma sequência: o nome já tinha sido apagado de verdade antes; a "foto"
+  da tela (IOSurface 73) o pega, é usada e apagada; o nome é entregue de
+  novo; e no quadro seguinte um programa desenha com ele vazio. Sobram duas
+  explicações: (A) referência velha a uma textura apagada há muito tempo,
+  ou (B) textura nova cuja imagem nunca chega.
+- EAGL V37 (fork `3e3ff59`, mesa-ios `47038749725`, libs21eagl
+  `af42b0a4…`): cada programa lembra com qual textura desenhou da última
+  vez que deu certo, e o log diz qual das duas é. A guarda passou para 3600
+  quadros, 128 texturas e 32 MB. `gpu_drop_write.py` atualizado.
+- Fork 0191 (`c9a45ff`): com o termistor da bateria aberto, a temperatura
+  da bateria (o FG TEMP que o Android deixou) não limita mais os clocks
+  desde o primeiro ciclo. No log 32 ela travou os clocks por 130 s ao ligar
+  quente. Fork 0192 (`d65c9f7`): o log diz se cada camada da tela é um
+  bloco físico contínuo, o primeiro passo para a tela sem cópia (e para
+  120 Hz). CI do kernel `47039431990`.
+- 2026-12-03 — CI do kernel `47039431990` passou: `5fbded6d…` (0181-0192).
+  Kit 49 sai quando o arquivo chegar: mesmos parâmetros do kit 48.
+- 2026-12-03 — Kit 49 (`00823ea0…`): kernel `5fbded6d…` (0181-0192,
+  conferido pelo hash e pelas marcas do 0191/0192), mesmos parâmetros do kit
+  48. Para testar junto com o pacote EAGL V37.
+- 2026-12-03 — Log 35 (kit 49 + V37): o relógio some porque o programa
+  dele desenha com uma textura recém-criada que nenhuma função que o EAGL
+  troca preenche. Suspeita: o `-texImageIOSurface:` de 8 argumentos do
+  `EAGLContext`, que ainda era o da Apple. Pacote EAGL V38 (fork `63afff2`,
+  run `47102531600`, `libs21eagl` `863fae34…`) troca esse método também e
+  lista no log os métodos do `EAGLContext`. Os outros sete arquivos são os
+  mesmos bytes. Testar com o kit 49 (kernel igual).
+- 2026-12-03 — Tracker: "Keyboard input" marcado `works` (teclado na tela;
+  evidência em `docs/references/tracker-s21u-20261203-keyboard.md`, commit
+  `b2dbc90`). Teclados USB/Bluetooth, S Pen e ditado não testados.
+- 2026-12-03 — Log 36 (kit 49 + V38): o relógio voltou, mas a tela ficou
+  ~50% mais lenta e o fundo da Biblioteca de Apps ficou branco. O log não
+  tem nenhuma linha `hakios-gl`: o V38 nunca rodou. A função nova ficou entre
+  `__attribute__((constructor))` e `install()`, então o iOS desenhou tudo na
+  CPU (backboardd 113-252% de CPU contra 14-37% no log 35; cópias de 7,6-11 ms
+  contra 4,4 ms; 900 de 900 com flush completo; CPUs a 92-96 °C). O relógio
+  visível não prova nada sobre o método de 8 argumentos. EAGL V39 (fork
+  `d1db812`, run `47108105467`) corrige e o build agora recusa esse erro.
+- 2026-12-03 — Pacote EAGL V39 (run `47108105467`, `libs21eagl`
+  `0e7cdc43…`; os outros sete iguais). Testar com o kit 49.
+- 2026-12-03 — Log 37 (kit 49 + V39): a GPU voltou (fundo da Biblioteca
+  desfocado), o relógio continua sumindo, e o backboardd caiu uma vez aos
+  138 s dentro do glDrawElements do Mesa (cópia de índices a partir do
+  endereço 0; `my_glDrawElements+0x390`, símbolo achado no dylib enviado).
+  O método de 8 argumentos não é chamado pelo backboardd, então não é ele
+  que preenche a textura do relógio. Calor: 84-90 °C, quadros de 10-14 ms,
+  carregando. EAGL V40 (fork `e36ea1f`, run `47119229248`): pula esse draw
+  e registra, registra as recusas silenciosas de texImageIOSurface e
+  attachImage, e escreve a lista de métodos no quadro 600 (linhas gl-at).
+- 2026-12-03 — Pacote EAGL V40 (run `47119229248`, `libs21eagl`
+  `331740f7…`; os outros sete iguais). Testar com o kit 49, curto e sem
+  carregador.
+- 2026-12-03 — Log 38 (kit 49 + V40, sem carregador): ~5 min sem crash,
+  quadros de 11-13 ms, 72-86 °C. A proteção da V40 não precisou agir e
+  nenhuma chamada foi recusada. A lista de métodos do EAGLContext (25) não
+  tem outro que preencha texturas, e o de 8 argumentos foi chamado 0 vezes.
+  No vídeo, o relógio aparece, e os botões da Central de Controle têm ícone
+  durante a animação e ficam brancos quando ela termina. Na V38, desenhada
+  na CPU, os botões estavam certos, então o problema é o caminho da GPU. A
+  barra de abas do Fotos também ficou sem ícones. EAGL V41 (fork `2f81656`,
+  run `47126046247`) registra as 24 chamadas feitas logo depois do primeiro
+  bind de cada textura nova.
+- 2026-12-03 — Pacote EAGL V41 (run `47126046247`, `libs21eagl`
+  `d2a5a6a0…`; os outros sete iguais). Testar com o kit 49.
+- 2026-12-03 — Log 39 (kit 49 + V41): entre o segundo glGenTextures do
+  snapshot e o desenho vazio, o iOS não faz nenhuma chamada sobre a textura
+  ("40 bound new at f636, then 1 call: DrawElements"). Então o desenho é do
+  nome antigo, a textura do snapshot apagada no quadro anterior, e o Mesa
+  entrega esse nome de novo na hora. A V36 só guardava texturas pequenas, e
+  essas são do tamanho da tela e usam a memória da IOSurface. EAGL V42 (fork
+  `ad0c5c2`, run `47131808840`) guarda também essas texturas, por 120
+  quadros e no máximo 8 de cada vez.
+- 2026-12-03 — Pacote EAGL V42 (run `47131808840`, `libs21eagl`
+  `b8afff2a…`; os outros sete iguais). Testar com o kit 49.
+- 2026-12-03 — Log 40 (kit 49 + V42): o relógio não sumiu, mesmo tentando.
+  O kernel não guardou nenhuma linha gl-at, nem desenho vazio nem nome
+  guardado sendo usado de novo. Então o caso do snapshot pode só não ter
+  acontecido, e falta confirmar que foi a V42. Os botões da Central de
+  Controle continuam brancos com o painel todo aberto. Puxando devagar, os
+  ícones aparecem. Como não houve desenho vazio, a causa é outra: o material
+  ou a vibração. `gpu_drop_write.py --gl-args` grava /usr/bin/s21-gl.args no
+  pacote, que a V43 (fork `18e0ee7`) lê. Assim dá para ligar a sonda
+  gltrace_place sobre um botão sem outra imagem de boot.
+- 2026-12-03 — Pacote EAGL V43 (run `47152711239`, `libs21eagl`
+  `014fea30…`; os outros sete iguais). Teste com a sonda sobre o botão do
+  avião: `--gl-args 'gltrace=1-99999 gltrace_place=205,448,235,478
+  gltrace_look=1'`, terminando com a Central de Controle aberta.
+- 2026-12-03 — Log 41 (kit 49 + V43 com a sonda): a sonda listou desenhos
+  errados. Foram 10415 linhas, e as últimas 16 são redesenhos parciais da
+  tela inicial no quadro 288. Elas encostam no retângulo pelos cantos, mas o
+  scissor as mantém longe do botão. Não houve nenhum snapshot (0 texturas de
+  IOSurface guardadas) nem desenho vazio. EAGL V44 (fork `3a16e4b`, run
+  `47158859184`) tira da lista os desenhos que o scissor afasta.
+- 2026-12-03 — Pacote EAGL V44 (run `47158859184`, `libs21eagl`
+  `0ee6339a…`; os outros sete iguais). Mesmo teste com a sonda.
+- 2026-12-03 — Log 42 (kit 49 + V44 com a sonda): o botão branco é um
+  desenho sem programa. No quadro 195, dentro da Central de Controle, o
+  desenho 80 (programa 106, o fundo do módulo) deixa 7,71,107. O desenho 81
+  (programa 0, textura 100 171x378, scissor 126,420 162x162 em volta do
+  botão, blend ONE/ONE_MINUS_SRC_ALPHA) deixa 255,255,255,255 no centro do
+  botão. O desenho 82 (programa 62, o ícone) também deixa branco. Então o
+  disco é uma "função" do CoreAnimation sem programa, que a EAGL substitui
+  pelo programa dela, e o resultado satura em branco. A suspeita é a matriz
+  de cor do vibrant (função 45), mas não está confirmada. EAGL V45 (fork
+  `d54e630`, run `47171396629`) escreve, para cada desenho sem programa da
+  sonda, a função, os números dela e o pixel antes do desenho.
+- 2026-12-03 — Pacote EAGL V45 (run `47171396629`, `libs21eagl`
+  `2174f346…`; os outros sete iguais). Mesmo teste com a sonda, terminando
+  com a Central de Controle aberta.
+- 2026-12-03 — Log 43 (kit 49 + V45 com a sonda): nenhum desenho sem
+  programa sabe a sua função. No quadro 311, o desenho 78 (programa 0,
+  textura 95 167x371, scissor 126,420 162x162) escreveu `no program:
+  function 90 (not known), 0 numbers`. O pixel antes dele era 23,77,105 e
+  depois ficou 255,255,255. 90 é o "ainda não conhecida" da EAGL: só
+  `hakios_gl_function_values()` diz a função, e quem a chama é o
+  `ca_hooks.c` do port do S7 (a parte do `inject.c` do HakiOS que vigia
+  `GLESContext::function_uniform()`), que não veio para o S21. Nenhum log
+  de 19 a 43 tem uma linha de função. Então todo desenho sem programa saiu
+  como imagem comum: a máscara do vibrancy do botão virou um disco branco,
+  e vibrancy, matrizes de cor e desfoques nunca rodaram. EAGL V46 (fork
+  `cffc01d`, run `47185453033`) importa o `ca_hooks.c` (MIT, com a
+  aprovação do usuário). O nosso root é o mesmo cache iPhone X 20H392 para
+  o qual ele foi escrito, e ele confere as duas entradas da vtable antes de
+  trocar. Ele escreve o que fez em cada resumo ("V46 CoreAnimation
+  hooks:"). Também nos logs 42 e 43: `drop: /usr/bin/libs21eagl.dylib:
+  write failed (err 0, 673056 bytes)`. O kernel 0176 abre com O_TRUNC, mas
+  não encurta o arquivo, então os 457872 bytes novos ficam sobre o começo
+  do arquivo antigo, mais comprido. A biblioteca carrega (as linhas da V45
+  estão no log 43), mas a conferência de tamanho falha. Corrigir no
+  próximo kernel.
+- 2026-12-03 — Pacote EAGL V46 (run `47185453033`, `libs21eagl`
+  `06157cb1…`; os outros sete iguais). Mesmo teste com a sonda.
+- 2026-12-03 — Log 44 (kit 49 + EAGL V46 com a sonda): **os botões da
+  Central de Controle estão certos.** `V46 CoreAnimation hooks: ...
+  function_supported watched, function_uniform watched (slide 0x502ac000)`.
+  As funções chegam com os seus números (34, 32, 17, 46, 53, 36, 33) e o
+  vibrancy de grupo roda (funções 3 "cim" e 13 "cma"). No mesmo desenho do
+  botão (quadro 1219, desenho 74): `no program: function 45 (vcm), 20
+  numbers: 1.39 -0.106 -0.106 0 -0.358 1.14 -0.358 0 -0.0361 -0.0361 1.46 0
+  0 0 0 1 0.12 0.12 0.12 0; before it 23 77 105 255`. Ele deixou 31,112,154
+  (um disco tingido); antes deixava 255,255,255. O ícone branco é desenhado
+  por cima. O usuário diz que ficou bonito e funcionou sem problemas. 60,3 Hz
+  de TE e 16,7–17,9 ms por quadro nos resumos. Ainda faltando: a função 40
+  ("sb3", sombra pequena), que o CoreAnimation pede e não tem (`hakios-ca:
+  ... has no function 40: what needs it is not drawn`). O `ca_hooks.c` só a
+  dá com `glsb3=1` no kern.bootargs, que o s21-gl.args não alcança.
+  Evidência para o tracker em
+  `docs/references/tracker-s21u-20261203-vibrancy.md`.
+- 2026-12-03 — Faixa preta e relógio que sumia (problema 17 do tracker):
+  no log 44 o usuário tentou e nada voltou, como já no log 40 (V42). Nos
+  logs 40–44 não houve nenhum bind de nome guardado (`0 binds of kept
+  names`), então o caso exato do log 39 também não se repetiu. A V42 é o
+  conserto provável, não demonstrado. Evidência em
+  `docs/references/tracker-s21u-20261203-clock.md`; o problema 17 vai para
+  "fixed" com essa ressalva.
+- 2026-12-03 — Desenvolvimento enquanto os PRs rodam:
+  - EAGL V47 (fork `a675d5f`): o `ca_hooks.c` também procura `glsb3=1` na
+    primeira linha do `/usr/bin/s21-gl.args`. A função 40 ("sb3", sombra
+    pequena) ganha um shader e passa a ser desenhada.
+  - `gpu_drop_write.py` aceita nomes de opção com dígitos
+    (`gl[a-z][a-z0-9_]*`, para o `glsb3`).
+  - Kernel 0193–0195 (fork `17e78a4`):
+    - 0193: o drop acerta o tamanho de cada arquivo (`vnode_setsize`; o
+      `vnode_open` não trunca).
+    - 0194: as superfícies de tela cheia do backboardd vêm num bloco físico
+      só, abaixo de 4 GB.
+    - 0195: lê, sem escrever, as janelas da DECON0 e os canais DPP.
+  - Plano da tela sem cópia em `docs/p3s-tela-sem-copia.md`. Kit 50 = 0193–0195.
+- 2026-12-03 — Builds verdes:
+  - EAGL V47: mesa-ios `47218690501`, `libs21eagl` `2341d3e1…`; os outros
+    sete iguais. Pacote V47; testar com `--gl-args 'glsb3=1'`.
+  - Kernel 0181–0195: xnu `47220159186` (fork `17e78a4`), `kernel.development.sweet`
+    `d7447648…`. O log do build mostra 0193, 0194 e 0195 aplicados. Kit 50
+    sai quando o arquivo chegar (mesmos parâmetros do kit 49).
+- 2026-12-03 — Kit 50 (`a4be5ce7…`): kernel `d7447648…` (0181–0195; o arquivo
+  veio do usuário e o hash confere com o log do build `47220159186`; as marcas
+  `surf contig: %ux%u`, `dpu %u ch %u: rdma`, `sweetcontig` e `sweetdpudump`
+  estão no binário). Mesmos parâmetros do kit 49: 8 núcleos, `--ram-mb 4096`,
+  `sweette=1`, linha de comando de 481 bytes, `gpu_scratch=0x9bfe00000`. O
+  `boot.img` foi enviado comprimido (`kit50-boot.img.gz`). Testar com o
+  pacote da GPU que já está gravado (V46, sem sonda). No log, procurar:
+  `surf contig:`, `fb layer ... (one run)`, `dpu 1 win`, `dpu 1 ch` e
+  `drop: done: ... 0 failed`.
+- 2026-12-03 — Log 45 (kit 49 + EAGL V47, `glsb3=1`): a função 40 ("sb3")
+  ganhou o shader (`CoreAnimation's function 40 ("sb3") is given a shader of
+  ours`), mas o log mostra três falhas que nenhum log de 34 a 44 tinha:
+  - no quadro 170, `glUniform1fv: error 0x502 (function 40 ..., program
+    100)`: o programa do sb3 não aceita os números que o CoreAnimation manda.
+    Os números da função 40 chegam como ~5e-19.
+  - no quadro 3998 (~274 s), vários `glDrawElements`/`glClear: error 0x505`
+    (sem memória) e, logo em seguida, `crash: backboardd[309] sig 11`. O
+    backboardd reiniciou e fechou todos os apps. Os logs 38 (4460 quadros) e
+    40 (3760) foram mais longe sem isso, mas eram de antes da V46.
+  - com o backboardd novo, `crash: SpringBoard ... pc 0x0 lr
+    CoreImage+0x19c58c`: um ponteiro de função nulo dentro do CoreImage.
+  Não dá para afirmar que o sb3 causou o OOM, porque nenhum teste com a V46
+  passou de 1220 quadros. Próximo passo: V47 sem o `glsb3`
+  (`--gl-args 'glframes=0'`) com o kit 50, usando por mais de 5 min, para
+  ver se o OOM volta.
+- 2026-12-03 — Log 45, depois: o usuário disse que travou ao trocar a fonte do
+  relógio da tela de bloqueio e ligar o Negrito. Kernel 0196 (fork 64355ec,
+  2461c4d): buffer da GPU recusado agora aparece no log (`bo refused N:
+  <motivo>; tamanho, MB em uso, handles, processo`); os limites passam a 1024
+  handles e 1 GiB, por causa dos 4 GiB de RAM. A primeira run (47244193372)
+  falhou porque a tabela de 1024 handles passou dos 16 KiB do user client;
+  a tabela agora é alocada à parte (run 47247653199 ok).
+- 2026-12-03 — Log 47 (kit 50 + V47, `glframes=0`; dois boots, o log 46 não
+  veio): não chegou à tela inicial. O SpringBoard caiu duas vezes, aos 55 e
+  56 s, com `pc 0x0 lr CoreImage+0x19c58c < ... < CoreUI+0x7f760`, o mesmo
+  crash do log 45, agora em todo início porque o Negrito ficou ligado. Sem
+  Metal, o CoreImage do iOS 16 cai no OpenGL ES; fora do backboardd ele não
+  existe, e `CI::GLContext::init()` chama `glDisable` por uma tabela zerada.
+  O OneiOS (akshaynexus/oneios, MIT, docs/gpu.md 5.2) descreve o mesmo erro
+  no 20F66, depois do Negrito. Outras linhas do log:
+  - `drop: done: 0 written, 9 already there, 0 failed`: o boot anterior já
+    tinha gravado tudo, então os tamanhos do 0193 conferem;
+  - `surf contig: ... none at 0x0 (0 made, 1 failed)`: não havia 11 MB
+    seguidos abaixo de 4 GB;
+  - `dpu 1 win 2 ... channel 1`, `ch 1: ... base fa000000 ... dpp img
+    c8005a0 ... ratio 100000`: o S-Boot mostra o framebuffer por uma única
+    janela, no canal 1, que tem escalador, em escala 1:1.
+  Correção: fork 4357d85 + 6f2e4c8. O kernel 0197 põe
+  `DYLD_INSERT_LIBRARIES=/usr/bin/libs21ci.dylib` nos apps e extensões
+  (caminhos com `.app/` ou `.appex/`, nunca no backboardd; `s21ci=0` desliga).
+  A libs21ci troca `+[CIContext internalGLContextWithOptions:]` por uma que
+  responde nil. Ela é testada no Mac contra um CIContext substituto. O
+  caminho para o CoreImage carregado depois do início foi tirado (run
+  47251223005: o callback do dyld chega antes de o objc conhecer a classe).
+  Kernel: run 47249870560, `kernel.development.sweet` 8a6e337e…. Mesa:
+  run 47252956449, libs21ci 77a27c55…, libs21eagl 888c3589… (mesma fonte da
+  V47; o binário muda a cada build). O pacote da GPU fica com 10 arquivos.
+- 2026-12-03 — Pacote da GPU v48 gravado pelo usuário: 10 arquivos, com
+  `/usr/bin/libs21ci.dylib` (69328 bytes), `gravado e conferido`,
+  `s21drop=54743040`. Kit 51 (`a01fa30e…`, `kit51-boot.img.gz` `efbf4103…`):
+  kernel `8a6e337e…` (0196+0197; o arquivo veio do usuário e o hash confere
+  com o log do build `47249870560`; as marcas `S21CI-kernel`,
+  `libs21ci.dylib`, `bo refused` e `user client: no memory` estão no
+  binário). Linha de comando idêntica à do kit 50 (481 bytes); a ADT só
+  muda pelo `random-seed`. No log, procurar: `S21CI-kernel: SpringBoard`,
+  `user: S21CI:`, a falta de `crash: SpringBoard ... CoreImage`, e
+  `bo refused` se o travamento da fonte e do Negrito voltar.
+- 2026-12-04 — Log 48 (kit 51): a tela inicial veio com o Negrito ligado
+  (`user: S21CI: SpringBoard: CoreImage's OpenGL ES fallback answers nil`).
+  O backboardd caiu duas vezes no editor da tela de bloqueio, ao pôr um
+  widget e quando os estilos do relógio subiram:
+  `crash: backboardd[313] #2 sig 11` aos 246.6 s. Não houve erro de GL nem
+  `bo refused`, com uns 580 MB de 1024 em uso. O crash #2 veio sem rastro, e
+  o #1 (que tinha rastro) saiu do buffer. Kernel 0198 (fork 2caebbd, run
+  47256571269, `370ebaed…`): rastro nos 3 primeiros crashes de cada nome; as
+  linhas `crash:` ganham um buffer próprio, repetido por último; as linhas
+  `fb scaler open by` ficam reduzidas. Kit 52 (`8db47774…`, `kit52-boot.img.gz`
+  `a2859e69…`), com a mesma linha de comando do kit 51.
+- 2026-12-04 — Log 49 (kit 52): o 0198 trouxe o rastro. O backboardd caiu
+  num `memcpy` para NULL, dentro do `st_update_array_templ` do Mesa
+  (`st_prepare_draw`, `_mesa_DrawElementsBaseVertex`, `my_glDrawElements` da
+  EAGL). Os endereços foram lidos nos binários v48 que o usuário mandou. O
+  `u_upload_alloc` devolveu NULL porque o shim recusou um BO em silêncio: o
+  kernel não registrou `bo refused`. Shim V48 (fork 452e386): 1024 slots,
+  como o kernel 0196, e toda recusa vai para o log (`S21DRM: create|import
+  refused`). Mesa run 47345678229; pacote da GPU v49, em que mudam
+  libs21drm (`1bba1af4…`) e libs21eagl (`d8eedef6…`).
+- 2026-12-04 — Log 50 (kit 52 + pacote da GPU v49): o usuário tentou fazer
+  travar por uns 6 minutos (editor da tela de bloqueio, widgets, estilos do
+  relógio) e não conseguiu. O backboardd não caiu (`gpucomp ok=10500
+  fail=0`). Nenhuma linha `S21DRM: refused` aparece, mas o kernel descartou
+  3659 linhas de usuário. Continuam caindo o PosterBoard (3 vezes, objeto
+  nulo) e o AegirPoster (25 vezes, objeto nulo; provavelmente precisa de
+  Metal). O Wi-Fi agora encontra redes na busca (W5 PASS).
+- 2026-12-04 — Mapa de memória do Android (`p3s-memoria-display.sh`, só
+  leitura): 0xfb400000–0xfc593fff fica em RAM comum (faixa f0010000–ffffffff),
+  sem reserved-memory em cima; o framebuffer do S-Boot ocupa
+  0xfa000000–0xfb3fffff. Kernel 0201 (fork a1baa64): segundo framebuffer em
+  `sweetfbflip=` e troca de página no canal IDMA 1 / janela 2 do DECON, só
+  com `sweette=1`; após 3 esperas perdidas volta ao buffer A e desliga
+  (linha `fb flip: on|off`). Ainda não testado no aparelho. Pacote da GPU v50
+  (mesa run 47361345757, commit 29c0322): mudam libs21drm (`edb2b6f5…`) e
+  libs21eagl (`53992bd5…`), com menos linhas periódicas; 0199 no kernel reduz
+  as repetições do Wi-Fi.
+- 2026-12-04 — Kit 53: kernel 0199 + 0201 (fork a1baa64, run 47362488666,
+  `e571e490…`), mesma linha de comando do kit 52 mais
+  `sweetfbflip=0xfb400000` (boot.img `77df8585…`, `kit53-boot.img.gz`
+  `0b25ee3b…`). No log, procurar `fb flip: on`, as 4 primeiras trocas e se a
+  troca desligou sozinha (`fb flip: off`).
+- 2026-12-04 — Kit 53: panic aos ~10 s, antes da tela de bloqueio (só a foto
+  da tela): `kmem_alloc(…, 18432000, 0x100021) failed with 3`. O 0201
+  mapeava os dois framebuffers inteiros com `ml_io_map`, cujo io_submap tem
+  8 MiB no arm. Na Fox a `/cache` não estava montada, e o
+  `sh /cache/s21xnu/s21-troca.sh android` não achou o script: o usuário
+  gravou o boot stock pela Fox, e o `estado` depois mostrou BOOT stock e os
+  arquivos OK. Na Fox: `mount /cache` antes. Kernel 0202 (fork ff7fca9, run
+  47379559980, `898b0f12…`): a cópia usa pedaços de 1 MiB com
+  `ml_io_map_unmappable` e desfaz cada um. Kit 54 (boot.img `ffb954a2…`,
+  `kit54-boot.img.gz` `74b7a0ff…`), com a mesma linha do kit 53.
+- 2026-12-04 — Log 51 (kit 54 + GPU v50) e vídeo de 53 s: a troca de página
+  funcionou. `fb flip: second buffer primed from the first, 18000 KB in 599
+  ms, 1 MiB pieces`; depois 4500 trocas em ~226 s, `0 late`, com o DPU
+  lendo ora 0xfa000000, ora 0xfb400000 (`live fb400000`), e espera média de
+  ~2 ms pelo DPU em ~18% das trocas. Foi o primeiro teste da GPU escrevendo e
+  do DPU lendo RAM baixa fora do buffer do S-Boot. No vídeo: tela inicial,
+  Biblioteca de Apps, Central de Controle, tela de bloqueio, Ajustes, sem
+  rasgos visíveis. `gpucomp ok=4500 fail=0`, sem crash do backboardd. O
+  widget que mostra "Nenhum conteúdo disponível" é o de Fotos. Continuam
+  caindo o PosterBoard (2 vezes, nil no dicionário) e o AegirPoster
+  (3 vezes). Térmica: chegou a 90 °C, `clocks capped low` por ~1 min. A
+  bateria estava em 18–20%, sem carregar.
+- 2026-12-04 — Log 52 (kit 54 de novo) e vídeo de 152 s: a imagem não saiu
+  atravessada desta vez. Tela preta por ~10 s ao tocar no widget de Tempo de
+  Uso. O log mostra o Ajustes caindo ao abrir o Tempo de Uso:
+  `crash: Preferences ... STRootViewController ... 'nil is not a valid object
+  ID'` (o Core Data do Tempo de Uso); depois a configuração do Tempo de Uso
+  abriu. Tela: 4200 trocas, `0 late`, `gpucomp fail=0`; a troca de papel de
+  parede (Unidade) e a Biblioteca de Apps funcionaram. PosterBoard caiu 3
+  vezes e AegirPoster 3. Bateria em 9,9% (carregando, `chgin 1`); 91 °C com
+  `clocks held low`.
+- 2026-12-04 — Kit 55: kernel 0203 (fork 185a49d, run 47406030675,
+  `179f0c01…`), a linha do kit 54 mais `sweetdpuprobe=2` (boot.img
+  `99aa8ef9…`, `kit55-boot.img.gz` `0d7b9efd…`). O log deve trazer as
+  linhas `dpu …` (DMA, DPP1, DECON0, janelas, SysMMU D0/D1) até
+  `dpu probe: done`.

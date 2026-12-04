@@ -12,6 +12,11 @@ Rodar como root no Android (Termux), com o zip do artefato extraído numa pasta:
   su -c "... gpu_drop_write.py PASTA"                          # simula
   su -c "... gpu_drop_write.py PASTA --confirmar GRAVAR-GPU"   # grava e relê
   su -c "... gpu_drop_write.py --conferir"                     # só relê
+  su -c "... gpu_drop_write.py PASTA --gl-args 'gltrace=1-99999 ...' --confirmar GRAVAR-GPU"
+
+--gl-args põe também /usr/bin/s21-gl.args no pacote (EAGL V43 o lê junto com os
+boot-args): uma linha curta de opções do EAGL (gl.../vblur=..., só letras,
+números e , . - _), sem precisar de outra imagem de boot.
 
 O pacote fica GPU_AFTER_IMAGE blocos depois do fim da imagem do iOS (o blob do
 Wi-Fi fica em +16 e tem menos de 2 MiB), dentro do trecho do iOS e da janela
@@ -23,6 +28,7 @@ u32 modo, u32 livre, sha256[32], 16 livres; cada arquivo começa num bloco novo.
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 
@@ -36,15 +42,19 @@ GPU_AFTER_IMAGE = 4096         # 16 MiB depois do fim da imagem
 ENTRY = 160
 DEST = "/usr/bin/"
 
-# mesa-ios.yml do fork rguisantos/s21xnu, run 46897465950 (commit b432037)
+# mesa-ios.yml do fork rguisantos/s21xnu, run 47361345757 (commit 29c0322): libs21drm V49 (estatísticas a cada 8192
+# submits) e libs21eagl V49 (linha por quadro só nos 40 primeiros e a cada 200; resumo no 30.º e a cada 1200), para o
+# anel de 128 KiB guardar mais que os ~80 s do log 50; libs21ci igual à run 47252956449; os outros seis são os mesmos
+# bytes da run 46897465950 (commit b432037)
 ARTEFATO = {
     "libEGL.1.dylib": "72ae3d6e5a174897b11487439310f71c5ddbcffc63f84e3c3091530fc44357ed",
     "libEGL.dylib": "273bf66741266f47af5274a4268d18e57464a0ae936c07b441accafec2600b98",
     "libGLESv2.2.dylib": "8abca4e119e0681c6a1c9bb78b423d2b52618d107420ae0ebbf9bf2a4157c3c0",
     "libGLESv2.dylib": "42294d28442171ee9eb64f128d4a3e2d6c7fefd5a59dc1b7b7e58080a472d6b6",
     "libgallium-26.2.4.dylib": "ee914f4008aec912d654564e6332bc2d07b805c99bcf0185ca7f16b12edb9b49",
-    "libs21drm.dylib": "5752b16c5f49a9795ee46d3571590ef04cd46453f2e40a27d737b8460ce6a52c",
-    "libs21eagl.dylib": "a22484ae386f86404b9bbb3fd92c327ef95683056bccc32631af0c761948613e",
+    "libs21drm.dylib": "edb2b6f5840ae7bcb1e888e6830528192d81ae2c9119f0a435657efd9a77f4ea",
+    "libs21ci.dylib": "77a27c55f8e3984e291980269656a0febd20715baad1fd3589ec633514bb598e",
+    "libs21eagl.dylib": "53992bd5bce5820a44c834ed054153ec31973d5af99bef0192a4e4af56629a65",
     "s21-gpu-test": "a00d00ff4584e7b637d2c13619244895c3debae8fded33ffb9063ef7c6f3b6ea",
 }
 
@@ -81,6 +91,19 @@ def parse_pack(head):
         first, size, mode, _ = struct.unpack_from("<IIII", head, e + 96)
         out.append((path, first, size, mode, head[e + 112:e + 144].hex()))
     return out
+
+
+GL_ARGS_PATH = DEST + "s21-gl.args"
+GL_ARGS_TOKEN = re.compile(r"^(gl[a-z][a-z0-9_]*|vblur|s21glerr|touch_lat)=[0-9A-Za-z,._-]{1,40}$")
+
+
+def gl_args_file(text):
+    """A linha de opções do EAGL para /usr/bin/s21-gl.args, conferida token a token."""
+    words = text.split()
+    need(0 < len(words) <= 12 and len(text) <= 200, "--gl-args: de 1 a 12 opções, até 200 caracteres")
+    for w in words:
+        need(GL_ARGS_TOKEN.match(w) is not None, "--gl-args: opção não aceita: %r" % w)
+    return (GL_ARGS_PATH, (" ".join(words) + "\n").encode(), 0o644)
 
 
 def load_artifact(src):
@@ -148,9 +171,13 @@ def main(argv):
                 print("%s: %d bytes, modo %o, sha256 %s ok" % (path, size, mode, sha[:16]))
             print("pacote íntegro no bloco %d. Boot-arg: s21drop=%d" % (blk, blk))
             return 0
-        pos = [a for a in argv if not a.startswith("--") and a != arg("--confirmar")]
-        need(len(pos) == 1, "uso: gpu_drop_write.py PASTA [--confirmar %s] | --conferir" % WORD)
-        pack = build_pack(load_artifact(pos[0]))
+        pos = [a for a in argv if not a.startswith("--") and a not in (arg("--confirmar"), arg("--gl-args"))]
+        need(len(pos) == 1, "uso: gpu_drop_write.py PASTA [--gl-args 'OPÇÕES'] [--confirmar %s] | --conferir" % WORD)
+        files = load_artifact(pos[0])
+        if arg("--gl-args") is not None:
+            files.append(gl_args_file(arg("--gl-args")))
+            print("gl.args: %s" % files[-1][1].decode().strip())
+        pack = build_pack(files)
         print("pacote: %d bytes (%d blocos) para o bloco %d da %s; imagem termina em %d"
               % (len(pack), len(pack) // BLOCK, blk, part, start + rec["blocks"]))
         need(blk >= start + rec["blocks"] + 16 + 1024 and blk + len(pack) // BLOCK <= hi,

@@ -22,8 +22,9 @@ is render time per frame, not a measured display rate; the panel is refreshed at
 
 ## Known GPU issues (open)
 
-- **Short stalls when opening apps** (slow). Log 22: a submit waited 7.1 s and later 16.8 s for SweetMali's lock
-  (`S21DRM: timing … lock max=16779538 ns`). Causes found: BO allocation and IOSurface wiring done under the lock
+- **Short stalls when opening apps** (slow). Log 22: the user felt short stalls when opening some apps.
+  (Correction, 2026-12-02: this line first said a submit waited 7.1 s and 16.8 s for SweetMali's lock; the S21DRM
+  counter is in nanoseconds, so `lock max=16779538 ns` is 16.8 ms, one panel copy, not a stall.) Causes found: BO allocation and IOSurface wiring done under the lock
   (fork 0181; log 23 shows no more long holds from them) and the empty-page-table scan when a BO is freed
   (`long hold: destroy held sm_lock 197-226 ms`, log 23; fork 0183, built, not yet confirmed on the phone).
 - **Black band over the status-bar clock in Photos** (black-ui). Seen in logs 22 and 23 sessions after repeated

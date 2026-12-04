@@ -45,7 +45,8 @@ class Tests(unittest.TestCase):
             g.build_pack([])
 
     def test_artifact_pins(self):
-        self.assertEqual(len(g.ARTEFATO), 8)
+        self.assertEqual(len(g.ARTEFATO), 9)
+        self.assertIn("libs21ci.dylib", g.ARTEFATO)
         for name, sha in g.ARTEFATO.items():
             self.assertNotIn("/", name)
             self.assertEqual(len(bytes.fromhex(sha)), 32)
@@ -74,3 +75,20 @@ class Tests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_gl_args_file_accepts_eagl_options():
+    path, data, mode = g.gl_args_file("gltrace=1-99999 gltrace_place=205,448,235,478 gltrace_look=1")
+    assert path == "/usr/bin/s21-gl.args" and mode == 0o644
+    assert data == b"gltrace=1-99999 gltrace_place=205,448,235,478 gltrace_look=1\n"
+    pack = g.build_pack([(path, data, mode)])
+    assert g.parse_pack(pack[:4096])[0][0] == "/usr/bin/s21-gl.args"
+    # EAGL V47: option names with digits (glsb3=1, the small shadow blur)
+    assert g.gl_args_file("glsb3=1")[1] == b"glsb3=1\n"
+
+
+def test_gl_args_file_refuses_other_text():
+    import pytest
+    for bad in ["", "rm -rf /", "gltrace=1;reboot", "foo=1", "gltrace=$(id)", "glx=" + "1" * 50]:
+        with pytest.raises(g.Refused):
+            g.gl_args_file(bad)
