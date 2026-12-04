@@ -5764,3 +5764,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   problemas de GPU 24 (Negrito/CoreImage) e 25 (editor da tela de bloqueio)
   criados como consertados; atualização de progresso 48 (troca de página).
   PRs s21xnu #5 e S21-baremetal #132 integrados pelo usuário.
+- 2026-12-04 — Kit 55: panic aos ~7 s (foto), `Unhandled implementation
+  specific error` (SError) ao ler a SysMMU D0 do DPU (0x19d00000), depois de
+  todas as outras leituras do 0203. O log não foi guardado (o arquivo enviado
+  era o 52 antigo). Kit 56: mesmo kernel, `sweetdpuprobe=1` (boot.img
+  `e6258711…`, `kit56-boot.img.gz` `bb118171…`).
