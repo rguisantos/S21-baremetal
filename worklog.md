@@ -5801,3 +5801,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `3c3ce1df…`, libs21eagl `5818e770…`): o shim conta e escreve os mapas da
   CPU que falham, e a EAGL escreve o tamanho de um glTexImage2D com erro.
   Pacote da GPU v53.
+- 2026-12-04 — Log 56 (kit 56 + GPU v53): a causa do `GL_OUT_OF_MEMORY`.
+  `S21DRM: V51 CPU map N failed: in several kernel pieces; ... size f58000,
+  2 pieces`, 826 vezes; as texturas RGBA vazias de 1435 x 2480 e 1156 x 2480
+  (desfoques e snapshots do CoreAnimation) ocupam 0xf58000 bytes, acima dos
+  15 MiB por peça do kernel, e o shim não mapeava para a CPU um BO de mais
+  de uma peça. Shim V52 (fork a333d59, mesa run 47437458924, libs21drm
+  `fa5e79e4…`, libs21eagl `e32b5954…`): BO de até 8 peças mapeado como um
+  só trecho (`vm_remap`). O primeiro build (run 47435252041) falhou: o SDK
+  do iOS recusa `mach/mach_vm.h`. Pacote da GPU v54.
