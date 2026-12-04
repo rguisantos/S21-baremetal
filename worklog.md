@@ -5709,3 +5709,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   3659 linhas de usuário. Continuam caindo o PosterBoard (3 vezes, objeto
   nulo) e o AegirPoster (25 vezes, objeto nulo; provavelmente precisa de
   Metal). O Wi-Fi agora encontra redes na busca (W5 PASS).
+- 2026-12-04 — Mapa de memória do Android (`p3s-memoria-display.sh`, só
+  leitura): 0xfb400000–0xfc593fff fica em RAM comum (faixa f0010000–ffffffff),
+  sem reserved-memory em cima; o framebuffer do S-Boot ocupa
+  0xfa000000–0xfb3fffff. Kernel 0201 (fork a1baa64): segundo framebuffer em
+  `sweetfbflip=` e troca de página no canal IDMA 1 / janela 2 do DECON, só
+  com `sweette=1`; após 3 esperas perdidas volta ao buffer A e desliga
+  (linha `fb flip: on|off`). Ainda não testado no aparelho. Pacote da GPU v50
+  (mesa run 47361345757, commit 29c0322): mudam libs21drm (`edb2b6f5…`) e
+  libs21eagl (`53992bd5…`), com menos linhas periódicas; 0199 no kernel reduz
+  as repetições do Wi-Fi.
