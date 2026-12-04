@@ -5672,3 +5672,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   Kernel: run 47249870560, `kernel.development.sweet` 8a6e337e…. Mesa:
   run 47252956449, libs21ci 77a27c55…, libs21eagl 888c3589… (mesma fonte da
   V47; o binário muda a cada build). O pacote da GPU fica com 10 arquivos.
+- 2026-12-03 — Pacote da GPU v48 gravado pelo usuário: 10 arquivos, com
+  `/usr/bin/libs21ci.dylib` (69328 bytes), `gravado e conferido`,
+  `s21drop=54743040`. Kit 51 (`a01fa30e…`, `kit51-boot.img.gz` `efbf4103…`):
+  kernel `8a6e337e…` (0196+0197; o arquivo veio do usuário e o hash confere
+  com o log do build `47249870560`; as marcas `S21CI-kernel`,
+  `libs21ci.dylib`, `bo refused` e `user client: no memory` estão no
+  binário). Linha de comando idêntica à do kit 50 (481 bytes); a ADT só
+  muda pelo `random-seed`. No log, procurar: `S21CI-kernel: SpringBoard`,
+  `user: S21CI:`, a falta de `crash: SpringBoard ... CoreImage`, e
+  `bo refused` se o travamento da fonte e do Negrito voltar.
