@@ -5769,3 +5769,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   todas as outras leituras do 0203. O log não foi guardado (o arquivo enviado
   era o 52 antigo). Kit 56: mesmo kernel, `sweetdpuprobe=1` (boot.img
   `e6258711…`, `kit56-boot.img.gz` `bb118171…`).
+- 2026-12-04 — Log 53 (kit 56, `sweetdpuprobe=1`): sem panic; o 0203 leu
+  tudo menos a SysMMU. Só a janela 2 está ligada, no canal DMA 1 (ARGB8888,
+  1440x3200, base 0xfa000000), com o escalador do DPP1 desligado (razão
+  1.0) e os outros canais parados. A foto do usuário mostra a primeira
+  abertura dos Ajustes atravessada: o snapshot do app, ASTC 4x4 de
+  1125 x 2436 (0x93b0), sai deslocado ~1 px para a esquerda a cada linha.
+  EAGL V50 (fork 540e1bc, mesa run 47418914572, libs21eagl `801d1f02…`):
+  imagens ASTC com largura ou altura fora de múltiplo de 4 vão à GPU em
+  blocos inteiros (1128 x 2436); `glastcalign=0` desliga. Pacote da GPU
+  v51. Sem crash em ~100 s; bateria em 20,8%.
