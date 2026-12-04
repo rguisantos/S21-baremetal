@@ -5724,3 +5724,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `sweetfbflip=0xfb400000` (boot.img `77df8585…`, `kit53-boot.img.gz`
   `0b25ee3b…`). No log, procurar `fb flip: on`, as 4 primeiras trocas e se a
   troca desligou sozinha (`fb flip: off`).
+- 2026-12-04 — Kit 53: panic aos ~10 s, antes da tela de bloqueio (só a foto
+  da tela): `kmem_alloc(…, 18432000, 0x100021) failed with 3`. O 0201
+  mapeava os dois framebuffers inteiros com `ml_io_map`, cujo io_submap tem
+  8 MiB no arm. Na Fox a `/cache` não estava montada, e o
+  `sh /cache/s21xnu/s21-troca.sh android` não achou o script: o usuário
+  gravou o boot stock pela Fox, e o `estado` depois mostrou BOOT stock e os
+  arquivos OK. Na Fox: `mount /cache` antes. Kernel 0202 (fork ff7fca9, run
+  47379559980, `898b0f12…`): a cópia usa pedaços de 1 MiB com
+  `ml_io_map_unmappable` e desfaz cada um. Kit 54 (boot.img `ffb954a2…`,
+  `kit54-boot.img.gz` `74b7a0ff…`), com a mesma linha do kit 53.
