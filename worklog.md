@@ -5760,3 +5760,7 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `99aa8ef9…`, `kit55-boot.img.gz` `0d7b9efd…`). O log deve trazer as
   linhas `dpu …` (DMA, DPP1, DECON0, janelas, SysMMU D0/D1) até
   `dpu probe: done`.
+- 2026-12-04 — Tracker atualizado pelo usuário (`iosonand-display-20261204.sh`):
+  problemas de GPU 24 (Negrito/CoreImage) e 25 (editor da tela de bloqueio)
+  criados como consertados; atualização de progresso 48 (troca de página).
+  PRs s21xnu #5 e S21-baremetal #132 integrados pelo usuário.
