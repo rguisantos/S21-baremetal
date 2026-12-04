@@ -42,19 +42,19 @@ GPU_AFTER_IMAGE = 4096         # 16 MiB depois do fim da imagem
 ENTRY = 160
 DEST = "/usr/bin/"
 
-# mesa-ios.yml do fork rguisantos/s21xnu, run 47252956449 (commit 6f2e4c8): libs21ci (novo; o kernel 0197 o põe nos apps:
-# o fallback OpenGL ES do CoreImage responde nil em vez de derrubar o SpringBoard com o Negrito, logs 45 e 47) e libs21eagl
-# (fonte igual à V47 da run 47218690501, ca_hooks.c lê glsb3=1 do s21-gl.args; o binário muda a cada build); os outros sete
-# são os mesmos bytes da run 46897465950 (commit b432037)
+# mesa-ios.yml do fork rguisantos/s21xnu, run 47345678229 (commit 452e386): libs21drm V48 (1024 slots como o kernel
+# 0196 e as recusas no log: log 49, o backboardd morreu no st_update_array com o buffer de upload NULL) e libs21eagl
+# (fonte da V47; o binário muda a cada build); libs21ci igual à run 47252956449; os outros seis são os mesmos bytes da
+# run 46897465950 (commit b432037)
 ARTEFATO = {
     "libEGL.1.dylib": "72ae3d6e5a174897b11487439310f71c5ddbcffc63f84e3c3091530fc44357ed",
     "libEGL.dylib": "273bf66741266f47af5274a4268d18e57464a0ae936c07b441accafec2600b98",
     "libGLESv2.2.dylib": "8abca4e119e0681c6a1c9bb78b423d2b52618d107420ae0ebbf9bf2a4157c3c0",
     "libGLESv2.dylib": "42294d28442171ee9eb64f128d4a3e2d6c7fefd5a59dc1b7b7e58080a472d6b6",
     "libgallium-26.2.4.dylib": "ee914f4008aec912d654564e6332bc2d07b805c99bcf0185ca7f16b12edb9b49",
-    "libs21drm.dylib": "5752b16c5f49a9795ee46d3571590ef04cd46453f2e40a27d737b8460ce6a52c",
+    "libs21drm.dylib": "1bba1af494736124015ade03f1993da5c297e6aba35f14d7fb93ec4978dbf0e7",
     "libs21ci.dylib": "77a27c55f8e3984e291980269656a0febd20715baad1fd3589ec633514bb598e",
-    "libs21eagl.dylib": "888c3589442b42f25e12f467bab8a3133360b82d9d00f5658b24426ed358779e",
+    "libs21eagl.dylib": "d8eedef6c28795cdbbda957aab821c4c3781dc2df48e95d8ba73cfb7e3c8ae16",
     "s21-gpu-test": "a00d00ff4584e7b637d2c13619244895c3debae8fded33ffb9063ef7c6f3b6ea",
 }
 

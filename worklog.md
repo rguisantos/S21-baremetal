@@ -5693,3 +5693,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   linhas `crash:` ganham um buffer próprio, repetido por último; as linhas
   `fb scaler open by` ficam reduzidas. Kit 52 (`8db47774…`, `kit52-boot.img.gz`
   `a2859e69…`), com a mesma linha de comando do kit 51.
+- 2026-12-04 — Log 49 (kit 52): o 0198 trouxe o rastro. O backboardd caiu
+  num `memcpy` para NULL, dentro do `st_update_array_templ` do Mesa
+  (`st_prepare_draw`, `_mesa_DrawElementsBaseVertex`, `my_glDrawElements` da
+  EAGL). Os endereços foram lidos nos binários v48 que o usuário mandou. O
+  `u_upload_alloc` devolveu NULL porque o shim recusou um BO em silêncio: o
+  kernel não registrou `bo refused`. Shim V48 (fork 452e386): 1024 slots,
+  como o kernel 0196, e toda recusa vai para o log (`S21DRM: create|import
+  refused`). Mesa run 47345678229; pacote da GPU v49, em que mudam
+  libs21drm (`1bba1af4…`) e libs21eagl (`d8eedef6…`).
