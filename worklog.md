@@ -5719,3 +5719,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   (mesa run 47361345757, commit 29c0322): mudam libs21drm (`edb2b6f5…`) e
   libs21eagl (`53992bd5…`), com menos linhas periódicas; 0199 no kernel reduz
   as repetições do Wi-Fi.
+- 2026-12-04 — Kit 53: kernel 0199 + 0201 (fork a1baa64, run 47362488666,
+  `e571e490…`), mesma linha de comando do kit 52 mais
+  `sweetfbflip=0xfb400000` (boot.img `77df8585…`, `kit53-boot.img.gz`
+  `0b25ee3b…`). No log, procurar `fb flip: on`, as 4 primeiras trocas e se a
+  troca desligou sozinha (`fb flip: off`).
