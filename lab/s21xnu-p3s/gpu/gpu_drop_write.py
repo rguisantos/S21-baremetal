@@ -42,19 +42,19 @@ GPU_AFTER_IMAGE = 4096         # 16 MiB depois do fim da imagem
 ENTRY = 160
 DEST = "/usr/bin/"
 
-# mesa-ios.yml do fork rguisantos/s21xnu, run 47424926901 (commit 4d58b47): libs21drm V50 (recusas contadas por motivo
-# em cada linha de estatística: logs 53/54, GL_OUT_OF_MEMORY no backboardd sem linha de recusa no log) e libs21eagl
-# V50 (fonte da run 47418914572, ASTC em blocos inteiros; o binário muda a cada build); libs21ci igual à run
-# 47252956449; os outros seis são os mesmos bytes da run 46897465950 (commit b432037)
+# mesa-ios.yml do fork rguisantos/s21xnu, run 47430785066 (commit 444a196): libs21drm V51 (falhas do mapa da CPU contadas
+# e escritas: log 55, GL_OUT_OF_MEMORY com as recusas da V50 em zero) e libs21eagl V51 (tamanho e formato de um
+# glTexImage2D com erro; ASTC em blocos inteiros desde a V50); libs21ci igual à run 47252956449; os outros seis são os
+# mesmos bytes da run 46897465950 (commit b432037)
 ARTEFATO = {
     "libEGL.1.dylib": "72ae3d6e5a174897b11487439310f71c5ddbcffc63f84e3c3091530fc44357ed",
     "libEGL.dylib": "273bf66741266f47af5274a4268d18e57464a0ae936c07b441accafec2600b98",
     "libGLESv2.2.dylib": "8abca4e119e0681c6a1c9bb78b423d2b52618d107420ae0ebbf9bf2a4157c3c0",
     "libGLESv2.dylib": "42294d28442171ee9eb64f128d4a3e2d6c7fefd5a59dc1b7b7e58080a472d6b6",
     "libgallium-26.2.4.dylib": "ee914f4008aec912d654564e6332bc2d07b805c99bcf0185ca7f16b12edb9b49",
-    "libs21drm.dylib": "7b78418f0c2a837641f187de64925b109c9222871e6212e21a63371347b74ac9",
+    "libs21drm.dylib": "3c3ce1df74d7207a556bdeddbef9a3e03a89e89abe5710ebca5c4ff0638c54b9",
     "libs21ci.dylib": "77a27c55f8e3984e291980269656a0febd20715baad1fd3589ec633514bb598e",
-    "libs21eagl.dylib": "0bb4e963ce88fc25187e27507057ffd22404b89275152aa25e97a30395dce6bb",
+    "libs21eagl.dylib": "5818e770c6c47ae18167c045cb8a0f19d00ec8d14a0aa2bb8cc9aff004cb406a",
     "s21-gpu-test": "a00d00ff4584e7b637d2c13619244895c3debae8fded33ffb9063ef7c6f3b6ea",
 }
 

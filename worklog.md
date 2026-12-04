@@ -5790,3 +5790,14 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   (fork 4d58b47, mesa run 47424926901, libs21drm `7b78418f…`, libs21eagl
   `0bb4e963…`) conta as recusas por motivo em cada linha de estatística.
   Pacote da GPU v52.
+- 2026-12-04 — Log 55 (kit 56 + GPU v52): o `GL_OUT_OF_MEMORY` continua (58
+  erros 0x505 desde o quadro 307), mas `S21DRM: V50 refusals` ficou todo em
+  zero (355–576 MB de 768): o shim não recusou nenhum BO. Houve um crash do
+  backboardd (sig 11, far 0x127244000), resolvido pela libgallium
+  `ee914f40` em `util_copy_rect` (memcpy) < `util_copy_box` <
+  `u_default_texture_subdata` < `st_TexImage` < `_mesa_TexImage2D` < EAGL;
+  o SpringBoard reiniciou junto. Bateria em 11–12%, caindo mesmo com o
+  carregador. GPU V51 (fork 444a196, mesa run 47430785066, libs21drm
+  `3c3ce1df…`, libs21eagl `5818e770…`): o shim conta e escreve os mapas da
+  CPU que falham, e a EAGL escreve o tamanho de um glTexImage2D com erro.
+  Pacote da GPU v53.
