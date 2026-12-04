@@ -5746,3 +5746,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   caindo o PosterBoard (2 vezes, nil no dicionário) e o AegirPoster
   (3 vezes). Térmica: chegou a 90 °C, `clocks capped low` por ~1 min. A
   bateria estava em 18–20%, sem carregar.
+- 2026-12-04 — Log 52 (kit 54 de novo) e vídeo de 152 s: a imagem não saiu
+  atravessada desta vez. Tela preta por ~10 s ao tocar no widget de Tempo de
+  Uso. O log mostra o Ajustes caindo ao abrir o Tempo de Uso:
+  `crash: Preferences ... STRootViewController ... 'nil is not a valid object
+  ID'` (o Core Data do Tempo de Uso); depois a configuração do Tempo de Uso
+  abriu. Tela: 4200 trocas, `0 late`, `gpucomp fail=0`; a troca de papel de
+  parede (Unidade) e a Biblioteca de Apps funcionaram. PosterBoard caiu 3
+  vezes e AegirPoster 3. Bateria em 9,9% (carregando, `chgin 1`); 91 °C com
+  `clocks held low`.
