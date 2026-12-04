@@ -5640,3 +5640,35 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   passou de 1220 quadros. Próximo passo: V47 sem o `glsb3`
   (`--gl-args 'glframes=0'`) com o kit 50, usando por mais de 5 min, para
   ver se o OOM volta.
+- 2026-12-03 — Log 45, depois: o usuário disse que travou ao trocar a fonte do
+  relógio da tela de bloqueio e ligar o Negrito. Kernel 0196 (fork 64355ec,
+  2461c4d): buffer da GPU recusado agora aparece no log (`bo refused N:
+  <motivo>; tamanho, MB em uso, handles, processo`); os limites passam a 1024
+  handles e 1 GiB, por causa dos 4 GiB de RAM. A primeira run (47244193372)
+  falhou porque a tabela de 1024 handles passou dos 16 KiB do user client;
+  a tabela agora é alocada à parte (run 47247653199 ok).
+- 2026-12-03 — Log 47 (kit 50 + V47, `glframes=0`; dois boots, o log 46 não
+  veio): não chegou à tela inicial. O SpringBoard caiu duas vezes, aos 55 e
+  56 s, com `pc 0x0 lr CoreImage+0x19c58c < ... < CoreUI+0x7f760`, o mesmo
+  crash do log 45, agora em todo início porque o Negrito ficou ligado. Sem
+  Metal, o CoreImage do iOS 16 cai no OpenGL ES; fora do backboardd ele não
+  existe, e `CI::GLContext::init()` chama `glDisable` por uma tabela zerada.
+  O OneiOS (akshaynexus/oneios, MIT, docs/gpu.md 5.2) descreve o mesmo erro
+  no 20F66, depois do Negrito. Outras linhas do log:
+  - `drop: done: 0 written, 9 already there, 0 failed`: o boot anterior já
+    tinha gravado tudo, então os tamanhos do 0193 conferem;
+  - `surf contig: ... none at 0x0 (0 made, 1 failed)`: não havia 11 MB
+    seguidos abaixo de 4 GB;
+  - `dpu 1 win 2 ... channel 1`, `ch 1: ... base fa000000 ... dpp img
+    c8005a0 ... ratio 100000`: o S-Boot mostra o framebuffer por uma única
+    janela, no canal 1, que tem escalador, em escala 1:1.
+  Correção: fork 4357d85 + 6f2e4c8. O kernel 0197 põe
+  `DYLD_INSERT_LIBRARIES=/usr/bin/libs21ci.dylib` nos apps e extensões
+  (caminhos com `.app/` ou `.appex/`, nunca no backboardd; `s21ci=0` desliga).
+  A libs21ci troca `+[CIContext internalGLContextWithOptions:]` por uma que
+  responde nil. Ela é testada no Mac contra um CIContext substituto. O
+  caminho para o CoreImage carregado depois do início foi tirado (run
+  47251223005: o callback do dyld chega antes de o objc conhecer a classe).
+  Kernel: run 47249870560, `kernel.development.sweet` 8a6e337e…. Mesa:
+  run 47252956449, libs21ci 77a27c55…, libs21eagl 888c3589… (mesma fonte da
+  V47; o binário muda a cada build). O pacote da GPU fica com 10 arquivos.

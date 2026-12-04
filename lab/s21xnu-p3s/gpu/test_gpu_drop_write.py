@@ -45,7 +45,8 @@ class Tests(unittest.TestCase):
             g.build_pack([])
 
     def test_artifact_pins(self):
-        self.assertEqual(len(g.ARTEFATO), 8)
+        self.assertEqual(len(g.ARTEFATO), 9)
+        self.assertIn("libs21ci.dylib", g.ARTEFATO)
         for name, sha in g.ARTEFATO.items():
             self.assertNotIn("/", name)
             self.assertEqual(len(bytes.fromhex(sha)), 32)
