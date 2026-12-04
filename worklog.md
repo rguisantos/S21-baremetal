@@ -5702,3 +5702,10 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   como o kernel 0196, e toda recusa vai para o log (`S21DRM: create|import
   refused`). Mesa run 47345678229; pacote da GPU v49, em que mudam
   libs21drm (`1bba1af4…`) e libs21eagl (`d8eedef6…`).
+- 2026-12-04 — Log 50 (kit 52 + pacote da GPU v49): o usuário tentou fazer
+  travar por uns 6 minutos (editor da tela de bloqueio, widgets, estilos do
+  relógio) e não conseguiu. O backboardd não caiu (`gpucomp ok=10500
+  fail=0`). Nenhuma linha `S21DRM: refused` aparece, mas o kernel descartou
+  3659 linhas de usuário. Continuam caindo o PosterBoard (3 vezes, objeto
+  nulo) e o AegirPoster (25 vezes, objeto nulo; provavelmente precisa de
+  Metal). O Wi-Fi agora encontra redes na busca (W5 PASS).
