@@ -66,7 +66,8 @@ class S21LogTest(unittest.TestCase):
             with self.subTest(shell=shell):
                 r = self.run_log(shell)
                 self.assertNotEqual(r.returncode, 0)
-                self.assertIn("su", r.stderr)
+                self.assertIn("não existe", r.stderr)
+                self.assertIn("panic", r.stderr)
 
     def test_volta_runs_troca_android(self):
         self.pmsg.write_bytes(b"wifi: x\n")

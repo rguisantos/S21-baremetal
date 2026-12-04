@@ -43,11 +43,19 @@ falha() {
 
 guarda() {
 	[ -d "$DIR" ] || { falha "$DIR não existe"; return 1; }
-	# a Fox nem sempre monta o pstore
+	# a Fox nem sempre monta o pstore; o nome pode ter outro número
 	if [ ! -e "$SRC" ] && [ -z "${S21XNU_PMSG:-}" ]; then
 		mount -t pstore pstore /sys/fs/pstore 2>/dev/null || true
+		for f in /sys/fs/pstore/pmsg-ramoops-*; do
+			[ -e "$f" ] && { SRC=$f; break; }
+		done
 	fi
-	[ -r "$SRC" ] || { falha "$SRC não existe ou sem permissão (rode como root: su)"; return 1; }
+	if [ ! -e "$SRC" ]; then
+		say "no pstore: $(ls /sys/fs/pstore 2>/dev/null | tr '\n' ' ')"
+		falha "$SRC não existe: o log do iOS não ficou na RAM (depois de um panic ou de um reinício forçado ele costuma se perder)"
+		return 1
+	fi
+	[ -r "$SRC" ] || { falha "$SRC sem permissão (no Android, rode como root: su)"; return 1; }
 
 	n=1
 	while [ -e "$DIR/xnu-log-$n.txt" ]; do n=$((n + 1)); done
