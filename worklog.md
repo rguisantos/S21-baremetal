@@ -5755,3 +5755,8 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   parede (Unidade) e a Biblioteca de Apps funcionaram. PosterBoard caiu 3
   vezes e AegirPoster 3. Bateria em 9,9% (carregando, `chgin 1`); 91 °C com
   `clocks held low`.
+- 2026-12-04 — Kit 55: kernel 0203 (fork 185a49d, run 47406030675,
+  `179f0c01…`), a linha do kit 54 mais `sweetdpuprobe=2` (boot.img
+  `99aa8ef9…`, `kit55-boot.img.gz` `0d7b9efd…`). O log deve trazer as
+  linhas `dpu …` (DMA, DPP1, DECON0, janelas, SysMMU D0/D1) até
+  `dpu probe: done`.
