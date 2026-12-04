@@ -5779,3 +5779,14 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   imagens ASTC com largura ou altura fora de múltiplo de 4 vão à GPU em
   blocos inteiros (1128 x 2436); `glastcalign=0` desliga. Pacote da GPU
   v51. Sem crash em ~100 s; bateria em 20,8%.
+- 2026-12-04 — Log 54 (kit 56 + GPU v51): a primeira abertura dos Ajustes
+  não atravessa mais (usuário; `V50 ASTC picture 1125 x 2436 given to the GPU
+  as 1128 x 2436`, e também 846 x 1827 -> 848 x 1828 no seletor, sem erro).
+  O usuário viu abertura branca e depois preta, o seletor sem miniaturas e o
+  papel de parede piscando: o backboardd recebeu `GL_OUT_OF_MEMORY` (141
+  erros desde o quadro 284, com 330–520 MB de 1024). O log 53, ainda na V49,
+  já tinha 92; os logs 51–52 não tinham nenhum. Nenhuma linha de recusa do
+  shim: o kernel descartou 116 linhas de usuário nesse trecho. Shim V50
+  (fork 4d58b47, mesa run 47424926901, libs21drm `7b78418f…`, libs21eagl
+  `0bb4e963…`) conta as recusas por motivo em cada linha de estatística.
+  Pacote da GPU v52.
