@@ -5615,3 +5615,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   - Kernel 0181–0195: xnu `47220159186` (fork `17e78a4`), `kernel.development.sweet`
     `d7447648…`. O log do build mostra 0193, 0194 e 0195 aplicados. Kit 50
     sai quando o arquivo chegar (mesmos parâmetros do kit 49).
+- 2026-12-03 — Kit 50 (`a4be5ce7…`): kernel `d7447648…` (0181–0195; o arquivo
+  veio do usuário e o hash confere com o log do build `47220159186`; as marcas
+  `surf contig: %ux%u`, `dpu %u ch %u: rdma`, `sweetcontig` e `sweetdpudump`
+  estão no binário). Mesmos parâmetros do kit 49: 8 núcleos, `--ram-mb 4096`,
+  `sweette=1`, linha de comando de 481 bytes, `gpu_scratch=0x9bfe00000`. O
+  `boot.img` foi enviado comprimido (`kit50-boot.img.gz`). Testar com o
+  pacote da GPU que já está gravado (V46, sem sonda). No log, procurar:
+  `surf contig:`, `fb layer ... (one run)`, `dpu 1 win`, `dpu 1 ch` e
+  `drop: done: ... 0 failed`.
