@@ -5624,3 +5624,19 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   pacote da GPU que já está gravado (V46, sem sonda). No log, procurar:
   `surf contig:`, `fb layer ... (one run)`, `dpu 1 win`, `dpu 1 ch` e
   `drop: done: ... 0 failed`.
+- 2026-12-03 — Log 45 (kit 49 + EAGL V47, `glsb3=1`): a função 40 ("sb3")
+  ganhou o shader (`CoreAnimation's function 40 ("sb3") is given a shader of
+  ours`), mas o log mostra três falhas que nenhum log de 34 a 44 tinha:
+  - no quadro 170, `glUniform1fv: error 0x502 (function 40 ..., program
+    100)`: o programa do sb3 não aceita os números que o CoreAnimation manda.
+    Os números da função 40 chegam como ~5e-19.
+  - no quadro 3998 (~274 s), vários `glDrawElements`/`glClear: error 0x505`
+    (sem memória) e, logo em seguida, `crash: backboardd[309] sig 11`. O
+    backboardd reiniciou e fechou todos os apps. Os logs 38 (4460 quadros) e
+    40 (3760) foram mais longe sem isso, mas eram de antes da V46.
+  - com o backboardd novo, `crash: SpringBoard ... pc 0x0 lr
+    CoreImage+0x19c58c`: um ponteiro de função nulo dentro do CoreImage.
+  Não dá para afirmar que o sb3 causou o OOM, porque nenhum teste com a V46
+  passou de 1220 quadros. Próximo passo: V47 sem o `glsb3`
+  (`--gl-args 'glframes=0'`) com o kit 50, usando por mais de 5 min, para
+  ver se o OOM volta.
