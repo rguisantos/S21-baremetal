@@ -5734,3 +5734,15 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   47379559980, `898b0f12…`): a cópia usa pedaços de 1 MiB com
   `ml_io_map_unmappable` e desfaz cada um. Kit 54 (boot.img `ffb954a2…`,
   `kit54-boot.img.gz` `74b7a0ff…`), com a mesma linha do kit 53.
+- 2026-12-04 — Log 51 (kit 54 + GPU v50) e vídeo de 53 s: a troca de página
+  funcionou. `fb flip: second buffer primed from the first, 18000 KB in 599
+  ms, 1 MiB pieces`; depois 4500 trocas em ~226 s, `0 late`, com o DPU
+  lendo ora 0xfa000000, ora 0xfb400000 (`live fb400000`), e espera média de
+  ~2 ms pelo DPU em ~18% das trocas. Foi o primeiro teste da GPU escrevendo e
+  do DPU lendo RAM baixa fora do buffer do S-Boot. No vídeo: tela inicial,
+  Biblioteca de Apps, Central de Controle, tela de bloqueio, Ajustes, sem
+  rasgos visíveis. `gpucomp ok=4500 fail=0`, sem crash do backboardd. O
+  widget que mostra "Nenhum conteúdo disponível" é o de Fotos. Continuam
+  caindo o PosterBoard (2 vezes, nil no dicionário) e o AegirPoster
+  (3 vezes). Térmica: chegou a 90 °C, `clocks capped low` por ~1 min. A
+  bateria estava em 18–20%, sem carregar.
