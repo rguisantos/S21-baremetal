@@ -130,5 +130,18 @@ class Tests(unittest.TestCase):
                 g.gl_args_file(bad)
 
 
+    def test_cli_refuses_missing_or_repeated_values(self):
+        bad_args = [
+            ["mesa", "--metal"],
+            ["mesa", "--gl-args"],
+            ["mesa", "--confirmar"],
+            ["mesa", "--metal", "one", "--metal", "two"],
+        ]
+        for args in bad_args:
+            with self.assertRaises(g.Refused):
+                g.validate_args(args)
+        g.validate_args(["mesa", "--metal", "mesa", "--gl-args", "gltrace=1", "--confirmar", "GRAVAR-GPU"])
+
+
 if __name__ == "__main__":
     unittest.main()
