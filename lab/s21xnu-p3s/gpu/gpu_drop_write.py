@@ -87,6 +87,8 @@ def dest_ok(path):
 def build_pack(files):
     """files: lista de (caminho absoluto, bytes, modo). Devolve o pacote alinhado a 4 KiB."""
     need(0 < len(files) <= (BLOCK - 32) // ENTRY, "quantidade de arquivos inválida")
+    paths = [path for path, _, _ in files]
+    need(len(set(paths)) == len(paths), "destinos duplicados no pacote")
     hdr = bytearray(BLOCK)
     hdr[:16] = MAGIC
     struct.pack_into("<I", hdr, 16, len(files))
