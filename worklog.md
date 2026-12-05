@@ -5760,3 +5760,11 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `99aa8ef9…`, `kit55-boot.img.gz` `0d7b9efd…`). O log deve trazer as
   linhas `dpu …` (DMA, DPP1, DECON0, janelas, SysMMU D0/D1) até
   `dpu probe: done`.
+
+## GPU/Mesa v56 + Metal drop package (2026-12-05)
+- Inspected the supplied `gpu-drop-v56-metal.tar.gz` and the `mesa-ios-p3s.zip` artifact from workflow run `47494647268`. The supplied writer had a stale pin for `libs21eagl.dylib`; the artifact manifest and binary SHA-256 agree on `ea52d10493918cbf5275e1f59c966316c0724d6a329502380be3108bf45112ba`.
+- Confirmed kernel workflow run `47493760599` completed successfully at exact head `4179ab6ae437b2492f713c5fe59d3ca066ccfbc3`; its commit message includes patch `0210`: per-process Metal opt-in and one-level `.bundle` support in the drop installer.
+- Updated `lab/s21xnu-p3s/gpu/gpu_drop_write.py` to pin the nine Mesa files and four Metal files, validate the two `RedwoodMetal.bundle` members, allow only one bundle-directory level under `/usr/bin`, and reject missing/repeated option values.
+- Expanded `test_gpu_drop_write.py` for the 0210 path contract, all 13 artifact pins/modes, unique destinations, package readback, and CLI argument refusals. Local test with the real extracted Mesa artifact: 12 tests passed; all 13 files passed SHA-256 validation. In-memory package: 39,862,272 bytes (9,732 4-KiB blocks); 13 unique destinations; readback passed.
+- Pull request #133 is open as draft on branch `codex/gpu-drop-v56-metal`; no merge performed. CI run `47532390650` is in progress; the storage/GPU validation step has completed successfully. Full baseline and exact-head review remain pending.
+- No device storage, UFS, boot image, or phone was written. The reported 85 °C CPU temperature and battery drain while connected to the charger remain blockers to prolonged GPU/Metal hardware testing. Package integrity is not evidence of runtime Metal functionality.
