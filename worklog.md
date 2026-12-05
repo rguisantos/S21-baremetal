@@ -5810,3 +5810,13 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `fa5e79e4…`, libs21eagl `e32b5954…`): BO de até 8 peças mapeado como um
   só trecho (`vm_remap`). O primeiro build (run 47435252041) falhou: o SDK
   do iOS recusa `mach/mach_vm.h`. Pacote da GPU v54.
+- 2026-12-04 — Log 57 (kit 56 + GPU v54, shim V52): o `GL_OUT_OF_MEMORY`
+  sumiu (0 erros 0x505/0x506; `V51 CPU maps failed` todo em zero; 19 BOs
+  mapeados como um só trecho; 400–520 MB de 768). O usuário confirma que as
+  miniaturas do seletor voltaram. Sobrou um crash do backboardd com a mesma
+  pilha do log 55 (memcpy em `util_copy_rect` via `glTexImage2D`, far
+  0x119b70000). O usuário também viu: o deslizador de brilho da Central de
+  Controle não desliza (não há controle de brilho no port), e o botão verde
+  de ligar aparece sem o símbolo (um efeito do CoreAnimation não desenhado).
+  EAGL V53 (fork 7396073, mesa run 47462046441, libs21eagl `3d4d9a1b…`):
+  uploads grandes conferidos contra o mapa de memória. Pacote da GPU v55.

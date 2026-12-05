@@ -42,10 +42,10 @@ GPU_AFTER_IMAGE = 4096         # 16 MiB depois do fim da imagem
 ENTRY = 160
 DEST = "/usr/bin/"
 
-# mesa-ios.yml do fork rguisantos/s21xnu, run 47437458924 (commit a333d59): libs21drm V52 (BO de várias peças do kernel
-# mapeado na CPU como um só trecho, com vm_remap: log 56, 826 mapas falhos de BOs de 0xf58000 bytes em 2 peças davam
-# GL_OUT_OF_MEMORY) e libs21eagl V51 (o binário muda a cada build); libs21ci igual à run 47252956449; os outros seis
-# são os mesmos bytes da run 46897465950 (commit b432037)
+# mesa-ios.yml do fork rguisantos/s21xnu, run 47462046441 (commit 7396073): libs21eagl V53 (uploads grandes conferidos
+# contra o mapa de memória do processo; só as linhas que existem vão à GPU: logs 55/57, memcpy do backboardd fora de
+# um mapeamento em glTexImage2D); libs21drm V52 da run 47437458924 (mesmos bytes); libs21ci igual à run 47252956449;
+# os outros seis são os mesmos bytes da run 46897465950 (commit b432037)
 ARTEFATO = {
     "libEGL.1.dylib": "72ae3d6e5a174897b11487439310f71c5ddbcffc63f84e3c3091530fc44357ed",
     "libEGL.dylib": "273bf66741266f47af5274a4268d18e57464a0ae936c07b441accafec2600b98",
@@ -54,7 +54,7 @@ ARTEFATO = {
     "libgallium-26.2.4.dylib": "ee914f4008aec912d654564e6332bc2d07b805c99bcf0185ca7f16b12edb9b49",
     "libs21drm.dylib": "fa5e79e4c04dc57bbc7dd4902e8e3781d419b865ef1f2784297fde1676ea569a",
     "libs21ci.dylib": "77a27c55f8e3984e291980269656a0febd20715baad1fd3589ec633514bb598e",
-    "libs21eagl.dylib": "e32b5954f93cdfbb751f334549434cfae17ce199d779f2d8cf057c3779262326",
+    "libs21eagl.dylib": "3d4d9a1b3b52dad097f194108bb15c56b06ecda40d81ac69d86b3b0a029a5c5a",
     "s21-gpu-test": "a00d00ff4584e7b637d2c13619244895c3debae8fded33ffb9063ef7c6f3b6ea",
 }
 
