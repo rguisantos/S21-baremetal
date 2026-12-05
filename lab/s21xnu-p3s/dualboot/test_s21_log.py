@@ -72,20 +72,23 @@ class S21LogTest(unittest.TestCase):
         self.pmsg.write_bytes(b"wifi: x\n")
         (self.dir / "s21-troca.sh").write_text('echo "troca $1"\n')
         for shell in SHELLS:
-            with self.subTest(shell=shell):
-                r = self.run_log(shell, "volta", recovery="1")
-                self.assertEqual(r.returncode, 0, r.stderr)
-                self.assertIn("troca android", r.stdout)
+            for arg in ("volta", "-volta"):
+                with self.subTest(shell=shell, arg=arg):
+                    r = self.run_log(shell, arg, recovery="1")
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    self.assertIn("guardado", r.stdout)
+                    self.assertIn("troca android", r.stdout)
 
     def test_volta_without_pmsg_still_goes_back(self):
         (self.dir / "s21-troca.sh").write_text('echo "troca $1"\n')
         for shell in SHELLS:
-            with self.subTest(shell=shell):
-                r = self.run_log(shell, "volta", recovery="1")
-                self.assertEqual(r.returncode, 0, r.stderr)
-                self.assertIn("AVISO", r.stderr)
-                self.assertIn("troca android", r.stdout)
-                self.assertEqual(list(self.dir.glob("xnu-log-*")), [])
+            for arg in ("volta", "-volta"):
+                with self.subTest(shell=shell, arg=arg):
+                    r = self.run_log(shell, arg, recovery="1")
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    self.assertIn("AVISO", r.stderr)
+                    self.assertIn("troca android", r.stdout)
+                    self.assertEqual(list(self.dir.glob("xnu-log-*")), [])
 
     def test_volta_without_troca_fails_and_says_mount(self):
         self.pmsg.write_bytes(b"wifi: x\n")

@@ -5775,3 +5775,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 - Independent review hardening: reject embedded NUL and non-ASCII destination paths before encoding the package. The kernel consumes the 96-byte path field as a C string, so NUL would otherwise let distinct Python paths alias the same kernel destination and bypass the duplicate-path guard. Added regression cases; no device writes.
 
 - The previous head (`f0cab768`) passed Baseline run `47539814927`. Follow-up validation now compares the entire on-disk header against the expected header and bounds `--conferir` reads to the reserved tail. All 17 host tests passed with the supplied Mesa archive, including all 13 pinned payloads. No device I/O was performed.
+
+
+## Coleta de log do ensaio GPU no OrangeFox (2026-12-05)
+
+- O usuário confirmou que, após testar a GPU no iOS, volta ao OrangeFox e roda o coletor de `/cache/s21xnu`. O coletor deve ser executado na primeira passagem pelo recovery para salvar `xnu-log-N.txt` a partir do pstore. `sh /cache/s21xnu/s21-log.sh` salva o log e deixa o aparelho no recovery. `sh /cache/s21xnu/s21-log.sh volta` salva o log e chama o retorno ao Android. A forma `-volta`, mencionada pelo usuário, agora também é aceita no script do repositório.
+- A temperatura e a variação da carga durante o teste são observações de bancada. O próximo resultado funcional depende do log do ensaio real, com o cenário exercitado e o resultado observado. Esta alteração foi validada em dash e bash, com pstore e retorno ao Android simulados.
