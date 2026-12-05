@@ -49,6 +49,8 @@ class Tests(unittest.TestCase):
                 g.build_pack([(path, b"1", 0o755)])
         with self.assertRaises(g.Refused):
             g.build_pack([])
+        with self.assertRaises(g.Refused):
+            g.build_pack([FILES[0], (FILES[0][0], b"second payload", 0o755)])
 
     def test_bundle_paths_allowed_only_one_level(self):
         for path in ("/usr/bin/RedwoodMetal.bundle/RedwoodMetal", "/usr/bin/RedwoodMetal.bundle/Info.plist"):
