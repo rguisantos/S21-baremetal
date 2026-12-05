@@ -7,6 +7,7 @@
 #
 #   sh /cache/s21xnu/s21-log.sh          guarda xnu-log-N.txt e resume
 #   sh /cache/s21xnu/s21-log.sh volta    guarda e volta para o Android (mesmo sem log)
+#   sh /cache/s21xnu/s21-log.sh -volta   igual a volta
 #
 # Se a Fox não montou a /cache, o sh nem acha este arquivo: antes, 'mount /cache'.
 #
@@ -29,7 +30,9 @@ in_recovery() {
 count() { grep -c -i "$1" "$2" 2>/dev/null || true; }
 
 VOLTA=0
-[ "${1:-}" = volta ] && VOLTA=1
+case "${1:-}" in
+	volta|-volta) VOLTA=1 ;;
+esac
 
 # Guarda o log. Com "volta", uma falha aqui só avisa: o caminho de volta para o
 # Android nunca depende do log ter sido salvo.
