@@ -4,7 +4,7 @@
 O Android não escreve no HFS+ da raiz do iOS; o kernel com o 0176 (boot-arg
 s21drop=BLOCO) copia os arquivos do pacote para /usr/bin da raiz no boot,
 antes do launchd, conferindo o SHA-256 de cada um. Os arquivos são os do
-artefato `mesa-ios-p3s` do workflow mesa-ios.yml do fork, conferidos pelos
+artefato mesa-ios-p3s do workflow mesa-ios.yml do fork, conferidos pelos
 hashes fixados aqui (ARTEFATO); nenhum outro arquivo é aceito.
 
 Rodar como root no Android (Termux), com o zip do artefato extraído numa pasta:
@@ -13,6 +13,10 @@ Rodar como root no Android (Termux), com o zip do artefato extraído numa pasta:
   su -c "... gpu_drop_write.py PASTA --confirmar GRAVAR-GPU"   # grava e relê
   su -c "... gpu_drop_write.py --conferir"                     # só relê
   su -c "... gpu_drop_write.py PASTA --gl-args 'gltrace=1-99999 ...' --confirmar GRAVAR-GPU"
+
+--metal PASTA_METAL põe também o Metal por processo (kernel com o 0210, boot-args sweetmetal=2 s21metal=1):
+libredwoodair.dylib, libs21metalon.dylib e RedwoodMetal.bundle/{RedwoodMetal,Info.plist}, do artefato
+mesa-ios-p3s rodado com air=1 (branch claude/p3s-metal), conferidos pelos hashes de METAL.
 
 --gl-args põe também /usr/bin/s21-gl.args no pacote (EAGL V43 o lê junto com os
 boot-args): uma linha curta de opções do EAGL (gl.../vblur=..., só letras,
@@ -42,21 +46,42 @@ GPU_AFTER_IMAGE = 4096         # 16 MiB depois do fim da imagem
 ENTRY = 160
 DEST = "/usr/bin/"
 
-# mesa-ios.yml do fork rguisantos/s21xnu, run 47361345757 (commit 29c0322): libs21drm V49 (estatísticas a cada 8192
-# submits) e libs21eagl V49 (linha por quadro só nos 40 primeiros e a cada 200; resumo no 30.º e a cada 1200), para o
-# anel de 128 KiB guardar mais que os ~80 s do log 50; libs21ci igual à run 47252956449; os outros seis são os mesmos
-# bytes da run 46897465950 (commit b432037)
+# mesa-ios.yml do fork rguisantos/s21xnu, run 47462046441 (commit 7396073): libs21eagl V53 (uploads grandes conferidos
+# contra o mapa de memória do processo; só as linhas que existem vão à GPU: logs 55/57, memcpy do backboardd fora de
+# um mapeamento em glTexImage2D); libs21drm V52 da run 47437458924 (mesmos bytes); libs21ci igual à run 47252956449;
+# os outros seis são os mesmos bytes da run 46897465950 (commit b432037)
 ARTEFATO = {
     "libEGL.1.dylib": "72ae3d6e5a174897b11487439310f71c5ddbcffc63f84e3c3091530fc44357ed",
     "libEGL.dylib": "273bf66741266f47af5274a4268d18e57464a0ae936c07b441accafec2600b98",
     "libGLESv2.2.dylib": "8abca4e119e0681c6a1c9bb78b423d2b52618d107420ae0ebbf9bf2a4157c3c0",
     "libGLESv2.dylib": "42294d28442171ee9eb64f128d4a3e2d6c7fefd5a59dc1b7b7e58080a472d6b6",
     "libgallium-26.2.4.dylib": "ee914f4008aec912d654564e6332bc2d07b805c99bcf0185ca7f16b12edb9b49",
-    "libs21drm.dylib": "edb2b6f5840ae7bcb1e888e6830528192d81ae2c9119f0a435657efd9a77f4ea",
+    "libs21drm.dylib": "fa5e79e4c04dc57bbc7dd4902e8e3781d419b865ef1f2784297fde1676ea569a",
     "libs21ci.dylib": "77a27c55f8e3984e291980269656a0febd20715baad1fd3589ec633514bb598e",
-    "libs21eagl.dylib": "53992bd5bce5820a44c834ed054153ec31973d5af99bef0192a4e4af56629a65",
+    "libs21eagl.dylib": "ea52d10493918cbf5275e1f59c966316c0724d6a329502380be3108bf45112ba",
     "s21-gpu-test": "a00d00ff4584e7b637d2c13619244895c3debae8fded33ffb9063ef7c6f3b6ea",
 }
+
+# mesa-ios.yml com air=1 do fork (branch claude/p3s-metal), run METAL_RUN: o driver Metal do Jesvi-iOS (MIT)
+# sobre o nosso Mesa 26.2.4 Panfrost. Caminhos relativos a /usr/bin; o 0210 do kernel aceita um nível de .bundle.
+METAL_RUN = "47494647268"
+METAL = {
+    "libredwoodair.dylib": ("31c7a01c01a2592fc0e96ca7e561e2bb69154a51c7e9984f9cab5349333d7fc5", 0o755),
+    "libs21metalon.dylib": ("19129abb798cb58a08ea15aa686baf4760d32b93c6452bbf251bd33822106029", 0o755),
+    "RedwoodMetal.bundle/RedwoodMetal": ("a9178f5d9632a14ba5584c1ceb159079fdfa6709b52378e83468bbb7fbcd9058", 0o755),
+    "RedwoodMetal.bundle/Info.plist": ("96f6896e6e1137cb92ffd735bc58ee87a5be1de06c2fb414f8bd75eb0e930d3d", 0o644),
+}
+
+
+def dest_ok(path):
+    """O mesmo que path_ok() do s21_drop.c (0176 + 0210): /usr/bin/NOME ou /usr/bin/NOME.bundle/ARQUIVO."""
+    rest = path[len(DEST):] if path.startswith(DEST) else ""
+    if not rest or ".." in path or not 0 < len(path.encode()) < 96:
+        return False
+    parts = rest.split("/")
+    if len(parts) == 1:
+        return True
+    return len(parts) == 2 and parts[0].endswith(".bundle") and len(parts[0]) > len(".bundle") and parts[1] != ""
 
 
 def build_pack(files):
@@ -68,8 +93,7 @@ def build_pack(files):
     body = bytearray()
     for i, (path, data, mode) in enumerate(files):
         pb = path.encode()
-        need(path.startswith(DEST) and path[len(DEST):] and "/" not in path[len(DEST):] and ".." not in path and 0 < len(pb) < 96 and data,
-             "caminho ou arquivo inválido: %s" % path)
+        need(dest_ok(path) and data, "caminho ou arquivo inválido: %s" % path)
         first = 1 + len(body) // BLOCK
         e = 32 + i * ENTRY
         hdr[e:e + len(pb)] = pb
@@ -113,6 +137,16 @@ def load_artifact(src):
             data = f.read()
         need(hashlib.sha256(data).hexdigest() == want, "%s: SHA-256 diferente do artefato fixado" % name)
         files.append((DEST + name, data, 0o755))
+    return files
+
+
+def load_metal(src):
+    files = []
+    for name, (want, mode) in METAL.items():
+        with open(os.path.join(src, name), "rb") as f:
+            data = f.read()
+        need(hashlib.sha256(data).hexdigest() == want, "%s: SHA-256 diferente do artefato Metal fixado" % name)
+        files.append((DEST + name, data, mode))
     return files
 
 
@@ -171,9 +205,12 @@ def main(argv):
                 print("%s: %d bytes, modo %o, sha256 %s ok" % (path, size, mode, sha[:16]))
             print("pacote íntegro no bloco %d. Boot-arg: s21drop=%d" % (blk, blk))
             return 0
-        pos = [a for a in argv if not a.startswith("--") and a not in (arg("--confirmar"), arg("--gl-args"))]
-        need(len(pos) == 1, "uso: gpu_drop_write.py PASTA [--gl-args 'OPÇÕES'] [--confirmar %s] | --conferir" % WORD)
+        pos = [a for a in argv if not a.startswith("--") and a not in (arg("--confirmar"), arg("--gl-args"), arg("--metal"))]
+        need(len(pos) == 1, "uso: gpu_drop_write.py PASTA [--metal PASTA_METAL] [--gl-args 'OPÇÕES'] [--confirmar %s] | --conferir" % WORD)
         files = load_artifact(pos[0])
+        if arg("--metal") is not None:
+            files += load_metal(arg("--metal"))
+            print("metal: %d arquivos (precisa do kernel com o 0210 e sweetmetal=2 s21metal=1)" % len(METAL))
         if arg("--gl-args") is not None:
             files.append(gl_args_file(arg("--gl-args")))
             print("gl.args: %s" % files[-1][1].decode().strip())
