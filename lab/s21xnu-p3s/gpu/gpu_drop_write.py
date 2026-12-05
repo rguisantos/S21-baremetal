@@ -111,6 +111,7 @@ def build_pack(files):
 
 def parse_pack(head):
     """Lê o cabeçalho: lista de (caminho, primeiro bloco, bytes, modo, sha256 hex)."""
+    need(len(head) == BLOCK, "cabeçalho incompleto")
     need(head[:16] == MAGIC, "sem cabeçalho do pacote")
     n = struct.unpack_from("<I", head, 16)[0]
     need(0 < n <= (BLOCK - 32) // ENTRY, "quantidade inválida no cabeçalho")
@@ -119,6 +120,7 @@ def parse_pack(head):
         e = 32 + i * ENTRY
         path = head[e:e + 96].split(b"\0")[0].decode()
         first, size, mode, _ = struct.unpack_from("<IIII", head, e + 96)
+        need(first >= 1 and size > 0, "posição ou tamanho inválido no cabeçalho")
         out.append((path, first, size, mode, head[e + 112:e + 144].hex()))
     return out
 
@@ -180,6 +182,7 @@ def read_pack(dev, blk, nbytes):
 
 
 def check_readback(head, read_all):
+    need(read_all[:BLOCK] == head, "cabeçalho relido difere do esperado")
     ents = parse_pack(head)
     for path, first, size, _, sha in ents:
         got = hashlib.sha256(read_all[first * BLOCK:first * BLOCK + size]).hexdigest()
@@ -227,9 +230,11 @@ def main(argv):
         dev = "/dev/block/" + part
         lo, hi = start, start + max_blocks
         if opts["conferir"]:
+            need(lo <= blk < hi, "cabeçalho fora do trecho")
             head = read_pack(dev, blk, BLOCK)
             ents = parse_pack(head)
             total = max(f + -(-s // BLOCK) for _, f, s, _, _ in ents)
+            need(blk + total <= hi, "pacote fora do trecho")
             check_readback(head, read_pack(dev, blk, total * BLOCK))
             for path, first, size, mode, sha in ents:
                 print("%s: %d bytes, modo %o, sha256 %s ok" % (path, size, mode, sha[:16]))

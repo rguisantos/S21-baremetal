@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Testes do pacote GPU/Mesa + Metal, incluindo caminhos de bundle do patch 0210."""
 import hashlib
+import json
 import os
 import pathlib
 import struct
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import gpu_drop_write as g  # noqa: E402
@@ -53,6 +55,43 @@ class Tests(unittest.TestCase):
         self.assertFalse(g.dest_ok("/usr/bin/caf\u00e9.dylib"))
         with self.assertRaises(g.Refused):
             g.build_pack([FILES[0], (FILES[0][0], b"second payload", 0o755)])
+
+    def test_readback_refuses_changed_header(self):
+        pack = g.build_pack(FILES)
+        changed = bytearray(pack)
+        changed[32 + 96 + 8] ^= 1
+        with self.assertRaises(g.Refused):
+            g.check_readback(pack[:g.BLOCK], changed)
+
+    def test_header_refuses_short_read_and_invalid_payload_position(self):
+        head = g.build_pack(FILES)[:g.BLOCK]
+        with self.assertRaises(g.Refused):
+            g.parse_pack(head[:-1])
+        for offset in (32 + 96, 32 + 100):
+            changed = bytearray(head)
+            struct.pack_into("<I", changed, offset, 0)
+            with self.subTest(offset=offset), self.assertRaises(g.Refused):
+                g.parse_pack(changed)
+
+    def test_conferir_refuses_to_read_past_reserved_space(self):
+        head = g.build_pack(FILES)[:g.BLOCK]
+        start = 100
+        root = {"tail_start_block": start, "blocks": 50}
+        block = g.pack_block(root)
+        with tempfile.TemporaryDirectory() as tmp:
+            pathlib.Path(tmp, "ios-tail.json").write_text("{}")
+            pathlib.Path(tmp, "ios-root.json").write_text(json.dumps(root))
+            with (
+                patch.object(g.os, "geteuid", return_value=0),
+                patch.object(g, "LOG_DIR", tmp),
+                patch.object(g, "userdata_layout", return_value=("test", 10000, {})),
+                patch.object(g, "check_tail", return_value=(start, block - start + 1)),
+                patch.object(g, "read_pack", return_value=head) as read_pack,
+                patch("builtins.print") as output,
+            ):
+                self.assertEqual(g.main(["--conferir"]), 2)
+                read_pack.assert_called_once_with("/dev/block/test", block, g.BLOCK)
+                output.assert_called_once_with("RECUSADO: pacote fora do trecho")
 
     def test_bundle_paths_allowed_only_one_level(self):
         for path in ("/usr/bin/RedwoodMetal.bundle/RedwoodMetal", "/usr/bin/RedwoodMetal.bundle/Info.plist"):

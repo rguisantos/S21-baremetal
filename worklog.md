@@ -5773,3 +5773,5 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 - Final package review also added a hard refusal for duplicate destination paths, with a regression test, so no malformed or manually assembled list can silently overwrite one of the 13 destinations during installation.
 
 - Independent review hardening: reject embedded NUL and non-ASCII destination paths before encoding the package. The kernel consumes the 96-byte path field as a C string, so NUL would otherwise let distinct Python paths alias the same kernel destination and bypass the duplicate-path guard. Added regression cases; no device writes.
+
+- The previous head (`f0cab768`) passed Baseline run `47539814927`. Follow-up validation now compares the entire on-disk header against the expected header and bounds `--conferir` reads to the reserved tail. All 17 host tests passed with the supplied Mesa archive, including all 13 pinned payloads. No device I/O was performed.
