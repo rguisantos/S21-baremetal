@@ -75,8 +75,12 @@ METAL = {
 
 def dest_ok(path):
     """O mesmo que path_ok() do s21_drop.c (0176 + 0210): /usr/bin/NOME ou /usr/bin/NOME.bundle/ARQUIVO."""
+    # O kernel recebe path[96] como string C: NUL embutido faria duas entradas
+    # Python diferentes virarem o mesmo destino após o truncamento.
+    if not isinstance(path, str) or "\0" in path or not path.isascii():
+        return False
     rest = path[len(DEST):] if path.startswith(DEST) else ""
-    if not rest or ".." in path or not 0 < len(path.encode()) < 96:
+    if not rest or ".." in path or not 0 < len(path.encode("ascii")) < 96:
         return False
     parts = rest.split("/")
     if len(parts) == 1:
