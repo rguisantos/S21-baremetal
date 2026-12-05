@@ -5829,3 +5829,9 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   Nenhum deles aponta sozinho para o símbolo do botão verde de ligar.
   Kernel 0204/0205 (tela inteira pelo escalador do DPU): o primeiro build
   falhou por um 502 do bearssl.org; executado de novo.
+- 2026-12-05 — Kit 57: kernel 0204 + 0205 (fork 403bbe0, run 47464116562,
+  2ª tentativa, `63bdeed8…`), a linha do kit 56 sem `sweetdpuprobe` e com
+  `sweetdpuscale=1` (boot.img `4dc64339…`, `kit57-boot.img.gz`
+  `ab2464a4…`). GPU v55 regravada com `glcensus=1 gltrace_at=90
+  gltrace_frames=4 gltrace_place=470,1960,655,2240 gltrace_look=1` (o botão
+  verde do teclado do Telefone).
