@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Testes do pacote da GPU (gpu_drop_write.py, lido pelo s21_drop.c do 0176)."""
+"""Testes do pacote GPU/Mesa + Metal, incluindo caminhos de bundle do patch 0210."""
 import hashlib
 import os
 import pathlib
@@ -12,6 +12,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import gpu_drop_write as g  # noqa: E402
 
 FILES = [("/usr/bin/libs21eagl.dylib", os.urandom(123457), 0o755), ("/usr/bin/s21-gpu-test", b"x" * 5000, 0o755)]
+METAL_FILES = [
+    ("/usr/bin/libredwoodair.dylib", b"air" * 100, 0o755),
+    ("/usr/bin/libs21metalon.dylib", b"shim" * 100, 0o755),
+    ("/usr/bin/RedwoodMetal.bundle/RedwoodMetal", b"driver" * 100, 0o755),
+    ("/usr/bin/RedwoodMetal.bundle/Info.plist", b"plist", 0o644),
+]
 
 
 class Tests(unittest.TestCase):
@@ -21,7 +27,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(p[:16], b"S21XNU-DROP-1\0\0\0")
         self.assertEqual(struct.unpack_from("<I", p, 16)[0], 2)
         for i, (path, data, mode) in enumerate(FILES):
-            e = 32 + i * 160                     # como o s21_drop_install() do 0176
+            e = 32 + i * 160
             self.assertEqual(p[e:e + 96].split(b"\0")[0].decode(), path)
             first, size, m, z = struct.unpack_from("<IIII", p, e + 96)
             self.assertGreaterEqual(first, 1)
@@ -38,15 +44,26 @@ class Tests(unittest.TestCase):
             g.check_readback(p[:4096], bytes(bad))
 
     def test_paths_refused(self):
-        for path in ("/usr/lib/x.dylib", "/usr/bin/../sbin/launchd", "/usr/bin/a/b", "usr/bin/x", "/usr/bin/"):
+        for path in ("/usr/lib/x.dylib", "/usr/bin/../sbin/launchd", "/usr/bin/a/b", "usr/bin/x", "/usr/bin/", "/usr/bin/x.bundle/../x"):
             with self.assertRaises(g.Refused):
                 g.build_pack([(path, b"1", 0o755)])
         with self.assertRaises(g.Refused):
             g.build_pack([])
 
+    def test_bundle_paths_allowed_only_one_level(self):
+        for path in ("/usr/bin/RedwoodMetal.bundle/RedwoodMetal", "/usr/bin/RedwoodMetal.bundle/Info.plist"):
+            self.assertTrue(g.dest_ok(path))
+        for path in ("/usr/bin/a.bundle/b/c", "/usr/bin/.bundle/a", "/usr/bin/a.bundle/", "/usr/bin/a..bundle/b"):
+            self.assertFalse(g.dest_ok(path))
+        p = g.build_pack(METAL_FILES)
+        entries = g.parse_pack(p[:g.BLOCK])
+        self.assertEqual([e[0] for e in entries[-2:]], [METAL_FILES[-2][0], METAL_FILES[-1][0]])
+        self.assertEqual([e[3] for e in entries[-2:]], [0o755, 0o644])
+
     def test_artifact_pins(self):
         self.assertEqual(len(g.ARTEFATO), 9)
         self.assertIn("libs21ci.dylib", g.ARTEFATO)
+        self.assertEqual(g.ARTEFATO["libs21eagl.dylib"], "ea52d10493918cbf5275e1f59c966316c0724d6a329502380be3108bf45112ba")
         for name, sha in g.ARTEFATO.items():
             self.assertNotIn("/", name)
             self.assertEqual(len(bytes.fromhex(sha)), 32)
@@ -57,11 +74,38 @@ class Tests(unittest.TestCase):
             with self.assertRaises(g.Refused):
                 g.load_artifact(t)
 
+    def test_metal_artifact_pins_and_modes(self):
+        self.assertEqual(len(g.METAL), 4)
+        self.assertEqual(g.METAL_RUN, "47494647268")
+        self.assertEqual(g.METAL["RedwoodMetal.bundle/Info.plist"][1], 0o644)
+        for name, (sha, mode) in g.METAL.items():
+            self.assertEqual(len(bytes.fromhex(sha)), 32)
+            self.assertIn(mode, (0o644, 0o755))
+
+    def test_pack_contains_unique_entries(self):
+        p = g.build_pack(FILES + METAL_FILES)
+        entries = g.parse_pack(p[:g.BLOCK])
+        self.assertEqual(len(entries), 6)
+        self.assertEqual(len({e[0] for e in entries}), len(entries))
+        self.assertEqual(len(g.check_readback(p[:g.BLOCK], p)), 6)
+
+    def test_real_mesa_artifact_all_13_files(self):
+        mesa = os.environ.get("S21_MESA_ARTIFACT_DIR")
+        if not mesa:
+            self.skipTest("defina S21_MESA_ARTIFACT_DIR para testar o artefato real")
+        files = g.load_artifact(mesa) + g.load_metal(mesa)
+        self.assertEqual(len(files), 13)
+        self.assertEqual(len({f[0] for f in files}), 13)
+        pack = g.build_pack(files)
+        entries = g.parse_pack(pack[:g.BLOCK])
+        self.assertEqual(len(entries), 13)
+        self.assertEqual(len(g.check_readback(pack[:g.BLOCK], pack)), 13)
+
     def test_block_and_bounds(self):
         rec = {"tail_start_block": 50544640, "blocks": 4194304}
         blk = g.pack_block(rec)
         self.assertEqual(blk, 50544640 + 4194304 + 4096)
-        self.assertGreater(blk, 54738960 + 1024)                     # depois do blob do Wi-Fi
+        self.assertGreater(blk, 54738960 + 1024)
         with tempfile.TemporaryDirectory() as t:
             dev = os.path.join(t, "dev")
             with open(dev, "wb") as f:
@@ -72,23 +116,19 @@ class Tests(unittest.TestCase):
             g.write_pack(dev, 10, p, 0, 128)
             self.assertEqual(g.read_pack(dev, 10, len(p)), p)
 
+    def test_gl_args_file_accepts_eagl_options(self):
+        path, data, mode = g.gl_args_file("gltrace=1-99999 gltrace_place=205,448,235,478 gltrace_look=1")
+        self.assertEqual((path, mode), ("/usr/bin/s21-gl.args", 0o644))
+        self.assertEqual(data, b"gltrace=1-99999 gltrace_place=205,448,235,478 gltrace_look=1\n")
+        pack = g.build_pack([(path, data, mode)])
+        self.assertEqual(g.parse_pack(pack[:4096])[0][0], "/usr/bin/s21-gl.args")
+        self.assertEqual(g.gl_args_file("glsb3=1")[1], b"glsb3=1\n")
+
+    def test_gl_args_file_refuses_other_text(self):
+        for bad in ["", "rm -rf /", "gltrace=1;reboot", "foo=1", "gltrace=$(id)", "glx=" + "1" * 50]:
+            with self.assertRaises(g.Refused):
+                g.gl_args_file(bad)
+
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def test_gl_args_file_accepts_eagl_options():
-    path, data, mode = g.gl_args_file("gltrace=1-99999 gltrace_place=205,448,235,478 gltrace_look=1")
-    assert path == "/usr/bin/s21-gl.args" and mode == 0o644
-    assert data == b"gltrace=1-99999 gltrace_place=205,448,235,478 gltrace_look=1\n"
-    pack = g.build_pack([(path, data, mode)])
-    assert g.parse_pack(pack[:4096])[0][0] == "/usr/bin/s21-gl.args"
-    # EAGL V47: option names with digits (glsb3=1, the small shadow blur)
-    assert g.gl_args_file("glsb3=1")[1] == b"glsb3=1\n"
-
-
-def test_gl_args_file_refuses_other_text():
-    import pytest
-    for bad in ["", "rm -rf /", "gltrace=1;reboot", "foo=1", "gltrace=$(id)", "glx=" + "1" * 50]:
-        with pytest.raises(g.Refused):
-            g.gl_args_file(bad)
