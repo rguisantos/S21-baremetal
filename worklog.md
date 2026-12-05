@@ -5820,3 +5820,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   de ligar aparece sem o símbolo (um efeito do CoreAnimation não desenhado).
   EAGL V53 (fork 7396073, mesa run 47462046441, libs21eagl `3d4d9a1b…`):
   uploads grandes conferidos contra o mapa de memória. Pacote da GPU v55.
+- 2026-12-05 — Log 59 (kit 56 + GPU v55, `glcensus=1`): nenhum crash na
+  sessão. As linhas `V53` dos uploads grandes não acharam nenhum `SHORT`
+  (todas com os bytes completos), e nenhum erro 0x505. Contador de efeitos
+  sem programa: `c4p`, `ds8`, `vcm` e `hom` desenhados pelos nossos
+  programas; `edr` (de propósito) e `lub` (números [0.05 1 1 0], aos pares
+  com o `edr`, nos snapshots) não desenhados; `sb3` recusado 9 vezes.
+  Nenhum deles aponta sozinho para o símbolo do botão verde de ligar.
+  Kernel 0204/0205 (tela inteira pelo escalador do DPU): o primeiro build
+  falhou por um 502 do bearssl.org; executado de novo.
