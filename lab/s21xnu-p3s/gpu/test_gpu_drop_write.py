@@ -130,17 +130,36 @@ class Tests(unittest.TestCase):
                 g.gl_args_file(bad)
 
 
-    def test_cli_refuses_missing_or_repeated_values(self):
+    def test_cli_preserves_same_mesa_and_metal_path(self):
+        opts = g.parse_cli(["mesa-p3s", "--metal", "mesa-p3s"])
+        self.assertEqual(opts["mesa"], "mesa-p3s")
+        self.assertEqual(opts["metal"], "mesa-p3s")
+        self.assertFalse(opts["conferir"])
+
+    def test_cli_accepts_all_supported_options(self):
+        opts = g.parse_cli(["mesa-p3s", "--metal", "mesa-p3s", "--gl-args", "gltrace=1", "--confirmar", "GRAVAR-GPU"])
+        self.assertEqual(opts, {
+            "conferir": False,
+            "mesa": "mesa-p3s",
+            "metal": "mesa-p3s",
+            "gl_args": "gltrace=1",
+            "confirmar": "GRAVAR-GPU",
+        })
+
+    def test_cli_refuses_missing_repeated_and_unknown_options(self):
         bad_args = [
             ["mesa", "--metal"],
             ["mesa", "--gl-args"],
             ["mesa", "--confirmar"],
             ["mesa", "--metal", "one", "--metal", "two"],
+            ["mesa", "--unknown", "x"],
+            ["--conferir", "--metal", "mesa"],
+            ["mesa", "extra"],
         ]
         for args in bad_args:
-            with self.assertRaises(g.Refused):
-                g.validate_args(args)
-        g.validate_args(["mesa", "--metal", "mesa", "--gl-args", "gltrace=1", "--confirmar", "GRAVAR-GPU"])
+            with self.subTest(args=args), self.assertRaises(g.Refused):
+                g.parse_cli(args)
+        self.assertTrue(g.parse_cli(["--conferir"])["conferir"])
 
 
 if __name__ == "__main__":
