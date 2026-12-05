@@ -44,11 +44,13 @@ class Tests(unittest.TestCase):
             g.check_readback(p[:4096], bytes(bad))
 
     def test_paths_refused(self):
-        for path in ("/usr/lib/x.dylib", "/usr/bin/../sbin/launchd", "/usr/bin/a/b", "usr/bin/x", "/usr/bin/", "/usr/bin/x.bundle/../x"):
+        for path in ("/usr/lib/x.dylib", "/usr/bin/../sbin/launchd", "/usr/bin/a/b", "usr/bin/x", "/usr/bin/", "/usr/bin/x.bundle/../x", "/usr/bin/valid\0alias"):
             with self.assertRaises(g.Refused):
                 g.build_pack([(path, b"1", 0o755)])
         with self.assertRaises(g.Refused):
             g.build_pack([])
+        self.assertFalse(g.dest_ok("/usr/bin/valid\0alias"))
+        self.assertFalse(g.dest_ok("/usr/bin/caf\u00e9.dylib"))
         with self.assertRaises(g.Refused):
             g.build_pack([FILES[0], (FILES[0][0], b"second payload", 0o755)])
 
