@@ -5835,3 +5835,15 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   `ab2464a4…`). GPU v55 regravada com `glcensus=1 gltrace_at=90
   gltrace_frames=4 gltrace_place=470,1960,655,2240 gltrace_look=1` (o botão
   verde do teclado do Telefone).
+- 2026-12-05 — Log 60 (kit 57, `sweetdpuscale=1`): `dpu scale: on`, erros
+  de configuração do DPP 0, page flips sem atraso; a imagem sai
+  1125x2436 escalada para a largura toda do painel, com faixas pretas em
+  cima e embaixo (proporção mantida). O traço do botão verde de ligar
+  (draw 29, programa 15, textura 205 = IOSurface 36 90x90 BGRA copiada pela
+  CPU) não fechou a causa: o pixel do centro ficou verde.
+- 2026-12-05 — Kit 58: kernel 0204–0208 (run 47479925919, 25 patches
+  pulados, `ee12e544…`): 0206/0207 deixam o toque seguir a altura escalada
+  (`sweetdpuscale=2` estica para 1440x3200, sem faixas) e 0208 liga o
+  deslizador de brilho ao painel (DCS 51 pelo DSIM0, `sweetbl=1`, linhas
+  `bl:`). A linha do kit 57 com `sweetdpuscale=2 sweetbl=1` (boot.img
+  `a8518cf3…`, `kit58-boot.img.gz` `313b0e67…`). GPU continua a v55.
