@@ -38,11 +38,32 @@ class Tests(unittest.TestCase):
             g.check_readback(p[:4096], bytes(bad))
 
     def test_paths_refused(self):
-        for path in ("/usr/lib/x.dylib", "/usr/bin/../sbin/launchd", "/usr/bin/a/b", "usr/bin/x", "/usr/bin/"):
+        for path in ("/usr/lib/x.dylib", "/usr/bin/../sbin/launchd", "/usr/bin/a/b", "usr/bin/x", "/usr/bin/",
+                     "/usr/bin/.bundle/x", "/usr/bin/A.bundle/", "/usr/bin/A.bundle/b/c", "/usr/bin/A.bundle/../x"):
             with self.assertRaises(g.Refused):
                 g.build_pack([(path, b"1", 0o755)])
         with self.assertRaises(g.Refused):
             g.build_pack([])
+
+    def test_bundle_paths(self):
+        p = g.build_pack([("/usr/bin/RedwoodMetal.bundle/RedwoodMetal", b"m", 0o755),
+                          ("/usr/bin/RedwoodMetal.bundle/Info.plist", b"p", 0o644)])
+        self.assertEqual([e[0] for e in g.check_readback(p[:4096], p)],
+                         ["/usr/bin/RedwoodMetal.bundle/RedwoodMetal", "/usr/bin/RedwoodMetal.bundle/Info.plist"])
+
+    def test_metal_pins(self):
+        self.assertEqual(len(g.METAL), 4)
+        for name, (sha, mode) in g.METAL.items():
+            self.assertTrue(g.dest_ok(g.DEST + name), name)
+            self.assertEqual(len(bytes.fromhex(sha)), 32)
+            self.assertIn(mode, (0o755, 0o644))
+        with tempfile.TemporaryDirectory() as t:
+            os.makedirs(os.path.join(t, "RedwoodMetal.bundle"))
+            for name in g.METAL:
+                with open(os.path.join(t, name), "wb") as f:
+                    f.write(b"not the build")
+            with self.assertRaises(g.Refused):
+                g.load_metal(t)
 
     def test_artifact_pins(self):
         self.assertEqual(len(g.ARTEFATO), 9)

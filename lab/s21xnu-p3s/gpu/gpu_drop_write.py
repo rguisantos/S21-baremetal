@@ -14,6 +14,10 @@ Rodar como root no Android (Termux), com o zip do artefato extraído numa pasta:
   su -c "... gpu_drop_write.py --conferir"                     # só relê
   su -c "... gpu_drop_write.py PASTA --gl-args 'gltrace=1-99999 ...' --confirmar GRAVAR-GPU"
 
+--metal PASTA_METAL põe também o Metal por processo (kernel com o 0210, boot-args sweetmetal=2 s21metal=1):
+libredwoodair.dylib, libs21metalon.dylib e RedwoodMetal.bundle/{RedwoodMetal,Info.plist}, do artefato
+mesa-ios-p3s rodado com air=1 (branch claude/p3s-metal), conferidos pelos hashes de METAL.
+
 --gl-args põe também /usr/bin/s21-gl.args no pacote (EAGL V43 o lê junto com os
 boot-args): uma linha curta de opções do EAGL (gl.../vblur=..., só letras,
 números e , . - _), sem precisar de outra imagem de boot.
@@ -59,6 +63,28 @@ ARTEFATO = {
 }
 
 
+# mesa-ios.yml com air=1 do fork (branch claude/p3s-metal), run METAL_RUN: o driver Metal do Jesvi-iOS (MIT)
+# sobre o nosso Mesa 26.2.4 Panfrost. Caminhos relativos a /usr/bin; o 0210 do kernel aceita um nível de .bundle.
+METAL_RUN = "47494647268"
+METAL = {
+    "libredwoodair.dylib": ("31c7a01c01a2592fc0e96ca7e561e2bb69154a51c7e9984f9cab5349333d7fc5", 0o755),
+    "libs21metalon.dylib": ("19129abb798cb58a08ea15aa686baf4760d32b93c6452bbf251bd33822106029", 0o755),
+    "RedwoodMetal.bundle/RedwoodMetal": ("a9178f5d9632a14ba5584c1ceb159079fdfa6709b52378e83468bbb7fbcd9058", 0o755),
+    "RedwoodMetal.bundle/Info.plist": ("96f6896e6e1137cb92ffd735bc58ee87a5be1de06c2fb414f8bd75eb0e930d3d", 0o644),
+}
+
+
+def dest_ok(path):
+    """O mesmo que path_ok() do s21_drop.c (0176 + 0210): /usr/bin/NOME ou /usr/bin/NOME.bundle/ARQUIVO."""
+    rest = path[len(DEST):] if path.startswith(DEST) else ""
+    if not rest or ".." in path or not 0 < len(path.encode()) < 96:
+        return False
+    parts = rest.split("/")
+    if len(parts) == 1:
+        return True
+    return len(parts) == 2 and parts[0].endswith(".bundle") and len(parts[0]) > len(".bundle") and parts[1] != ""
+
+
 def build_pack(files):
     """files: lista de (caminho absoluto, bytes, modo). Devolve o pacote alinhado a 4 KiB."""
     need(0 < len(files) <= (BLOCK - 32) // ENTRY, "quantidade de arquivos inválida")
@@ -68,8 +94,7 @@ def build_pack(files):
     body = bytearray()
     for i, (path, data, mode) in enumerate(files):
         pb = path.encode()
-        need(path.startswith(DEST) and path[len(DEST):] and "/" not in path[len(DEST):] and ".." not in path and 0 < len(pb) < 96 and data,
-             "caminho ou arquivo inválido: %s" % path)
+        need(dest_ok(path) and data, "caminho ou arquivo inválido: %s" % path)
         first = 1 + len(body) // BLOCK
         e = 32 + i * ENTRY
         hdr[e:e + len(pb)] = pb
@@ -113,6 +138,16 @@ def load_artifact(src):
             data = f.read()
         need(hashlib.sha256(data).hexdigest() == want, "%s: SHA-256 diferente do artefato fixado" % name)
         files.append((DEST + name, data, 0o755))
+    return files
+
+
+def load_metal(src):
+    files = []
+    for name, (want, mode) in METAL.items():
+        with open(os.path.join(src, name), "rb") as f:
+            data = f.read()
+        need(hashlib.sha256(data).hexdigest() == want, "%s: SHA-256 diferente do artefato Metal fixado" % name)
+        files.append((DEST + name, data, mode))
     return files
 
 
@@ -171,9 +206,12 @@ def main(argv):
                 print("%s: %d bytes, modo %o, sha256 %s ok" % (path, size, mode, sha[:16]))
             print("pacote íntegro no bloco %d. Boot-arg: s21drop=%d" % (blk, blk))
             return 0
-        pos = [a for a in argv if not a.startswith("--") and a not in (arg("--confirmar"), arg("--gl-args"))]
-        need(len(pos) == 1, "uso: gpu_drop_write.py PASTA [--gl-args 'OPÇÕES'] [--confirmar %s] | --conferir" % WORD)
+        pos = [a for a in argv if not a.startswith("--") and a not in (arg("--confirmar"), arg("--gl-args"), arg("--metal"))]
+        need(len(pos) == 1, "uso: gpu_drop_write.py PASTA [--metal PASTA_METAL] [--gl-args 'OPÇÕES'] [--confirmar %s] | --conferir" % WORD)
         files = load_artifact(pos[0])
+        if arg("--metal") is not None:
+            files += load_metal(arg("--metal"))
+            print("metal: %d arquivos (precisa do kernel com o 0210 e sweetmetal=2 s21metal=1)" % len(METAL))
         if arg("--gl-args") is not None:
             files.append(gl_args_file(arg("--gl-args")))
             print("gl.args: %s" % files[-1][1].decode().strip())

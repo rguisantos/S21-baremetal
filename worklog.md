@@ -5856,3 +5856,15 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   botão verde (`gltrace_at=90`) caiu cedo, antes do teclado do Telefone:
   ainda sem conclusão. Temperatura até 85 °C; bateria 25 % caindo ~1 A
   mesmo no carregador.
+- 2026-12-05 — Metal parcial (noite, sem nada gravado no aparelho), no fork, branch
+  `claude/p3s-metal`: o frontend AIR do Jesvi-iOS (MIT, `tools/mesa/air` do commit
+  1b184e5) portado ao nosso Mesa 26.2.4 (`gl_shader_stage` → `mesa_shader_stage`,
+  `nir_builder::exact` → `fp_math_ctrl`/`nir_fp_exact`, caps de compute, superfícies por
+  valor, `clear` com máscaras); `libredwoodair.dylib` liga (44 funções `rwa_*`). O driver
+  RedwoodMetal do Jesvi-iOS (MIT) compila como bundle; as superfícies do CoreAnimation são
+  descritas pela API de IOSurface e importadas pelo libs21drm (como o EAGL). Kernel 0210
+  (`sweetmetal=2`: acelerador sem plugin; `s21metal=1`: extensões Gradient/Photos/Emoji
+  ganham `libs21metalon.dylib`, que diz o nome do driver só ali; o drop aceita um nível de
+  `.bundle`). xnu run 47493760599 (0209 + 0210, `504963a8…`, 25 pulados); mesa-ios
+  run 47494647268 com `air=1`. `gpu_drop_write.py --metal PASTA` põe os 4 arquivos do
+  Metal (hashes fixados). Não testado no aparelho.
