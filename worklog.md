@@ -5847,3 +5847,12 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
   deslizador de brilho ao painel (DCS 51 pelo DSIM0, `sweetbl=1`, linhas
   `bl:`). A linha do kit 57 com `sweetdpuscale=2 sweetbl=1` (boot.img
   `a8518cf3…`, `kit58-boot.img.gz` `313b0e67…`). GPU continua a v55.
+- 2026-12-05 — Log 61 (kit 58, `sweetdpuscale=2 sweetbl=1`): `dpu scale: on,
+  1124x2436 -> 1440x3200 at y 0`, erros do DPP 0, 2100 flips, 0 atrasados,
+  TE 60,3 Hz. Brilho: 512 níveis enviados ao painel, 0 falhas, DBV de 0x8 a
+  0x34c; o usuário: "o controle de luz funcionou perfeitamente". Ele pediu
+  um pouco de preto em cima e embaixo: patch 0209 (`sweetdpuh=N`, altura
+  entre 3118 e 3200, centrada; fork 7df36e5, run 47483992754). O traço do
+  botão verde (`gltrace_at=90`) caiu cedo, antes do teclado do Telefone:
+  ainda sem conclusão. Temperatura até 85 °C; bateria 25 % caindo ~1 A
+  mesmo no carregador.
