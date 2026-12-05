@@ -181,21 +181,34 @@ def check_readback(head, read_all):
     return ents
 
 
-def validate_args(argv):
-    """Recusa flags repetidas ou sem valor, em vez de ignorar uma opção solicitada."""
-    for name in ("--metal", "--gl-args", "--confirmar"):
-        count = argv.count(name)
-        need(count <= 1, "%s não pode ser repetido" % name)
-        if count:
-            i = argv.index(name)
-            need(i + 1 < len(argv) and not argv[i + 1].startswith("--"), "%s exige um valor" % name)
+def parse_cli(argv):
+    """Parser estrito: preserva caminhos iguais e rejeita opções/posicionais desconhecidos."""
+    if argv == ["--conferir"]:
+        return {"conferir": True, "mesa": None, "metal": None, "gl_args": None, "confirmar": None}
+    opts = {"conferir": False, "mesa": None, "metal": None, "gl_args": None, "confirmar": None}
+    flags = {"--metal": "metal", "--gl-args": "gl_args", "--confirmar": "confirmar"}
+    i = 0
+    while i < len(argv):
+        item = argv[i]
+        if item in flags:
+            key = flags[item]
+            need(opts[key] is None, "%s não pode ser repetido" % item)
+            need(i + 1 < len(argv) and not argv[i + 1].startswith("--"), "%s exige um valor" % item)
+            opts[key] = argv[i + 1]
+            i += 2
+        elif item.startswith("--"):
+            raise Refused("opção desconhecida: %s" % item)
+        else:
+            need(opts["mesa"] is None, "informe apenas uma pasta Mesa")
+            opts["mesa"] = item
+            i += 1
+    need(opts["mesa"] is not None, "pasta Mesa ausente")
+    return opts
 
 
 def main(argv):
-    def arg(name):
-        return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
     try:
-        validate_args(argv)
+        opts = parse_cli(argv)
         need(os.geteuid() == 0, "rode como root (su -c ...)")
         part, part_blocks, sb = userdata_layout()
         with open(os.path.join(LOG_DIR, "ios-tail.json")) as f:
@@ -207,7 +220,7 @@ def main(argv):
         blk = pack_block(rec)
         dev = "/dev/block/" + part
         lo, hi = start, start + max_blocks
-        if "--conferir" in argv:
+        if opts["conferir"]:
             head = read_pack(dev, blk, BLOCK)
             ents = parse_pack(head)
             total = max(f + -(-s // BLOCK) for _, f, s, _, _ in ents)
@@ -216,21 +229,19 @@ def main(argv):
                 print("%s: %d bytes, modo %o, sha256 %s ok" % (path, size, mode, sha[:16]))
             print("pacote íntegro no bloco %d. Boot-arg: s21drop=%d" % (blk, blk))
             return 0
-        pos = [a for a in argv if not a.startswith("--") and a not in (arg("--confirmar"), arg("--gl-args"), arg("--metal"))]
-        need(len(pos) == 1, "uso: gpu_drop_write.py PASTA [--metal PASTA_METAL] [--gl-args 'OPÇÕES'] [--confirmar %s] | --conferir" % WORD)
-        files = load_artifact(pos[0])
-        if arg("--metal") is not None:
-            files += load_metal(arg("--metal"))
+        files = load_artifact(opts["mesa"])
+        if opts["metal"] is not None:
+            files += load_metal(opts["metal"])
             print("metal: %d arquivos (precisa do kernel com o 0210 e sweetmetal=2 s21metal=1)" % len(METAL))
-        if arg("--gl-args") is not None:
-            files.append(gl_args_file(arg("--gl-args")))
+        if opts["gl_args"] is not None:
+            files.append(gl_args_file(opts["gl_args"]))
             print("gl.args: %s" % files[-1][1].decode().strip())
         pack = build_pack(files)
         print("pacote: %d bytes (%d blocos) para o bloco %d da %s; imagem termina em %d"
               % (len(pack), len(pack) // BLOCK, blk, part, start + rec["blocks"]))
         need(blk >= start + rec["blocks"] + 16 + 1024 and blk + len(pack) // BLOCK <= hi,
              "pacote fora do espaço livre do trecho")
-        if arg("--confirmar") != WORD:
+        if opts["confirmar"] != WORD:
             print("SIMULAÇÃO: nada foi gravado. Para gravar: --confirmar %s" % WORD)
             return 0
         ok, cap, _ = battery_ok()
