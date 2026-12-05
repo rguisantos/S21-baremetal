@@ -181,10 +181,21 @@ def check_readback(head, read_all):
     return ents
 
 
+def validate_args(argv):
+    """Recusa flags repetidas ou sem valor, em vez de ignorar uma opção solicitada."""
+    for name in ("--metal", "--gl-args", "--confirmar"):
+        count = argv.count(name)
+        need(count <= 1, "%s não pode ser repetido" % name)
+        if count:
+            i = argv.index(name)
+            need(i + 1 < len(argv) and not argv[i + 1].startswith("--"), "%s exige um valor" % name)
+
+
 def main(argv):
     def arg(name):
         return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
     try:
+        validate_args(argv)
         need(os.geteuid() == 0, "rode como root (su -c ...)")
         part, part_blocks, sb = userdata_layout()
         with open(os.path.join(LOG_DIR, "ios-tail.json")) as f:
