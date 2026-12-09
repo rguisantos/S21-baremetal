@@ -5781,3 +5781,28 @@ usuário: boot.img `8c8738b3…`, INITRD end esperado `0x84BD2808`. O antigo
 
 - O usuário confirmou que, após testar a GPU no iOS, volta ao OrangeFox e roda o coletor de `/cache/s21xnu`. O coletor deve ser executado na primeira passagem pelo recovery para salvar `xnu-log-N.txt` a partir do pstore. `sh /cache/s21xnu/s21-log.sh` salva o log e deixa o aparelho no recovery. `sh /cache/s21xnu/s21-log.sh volta` salva o log e chama o retorno ao Android. A forma `-volta`, mencionada pelo usuário, agora também é aceita no script do repositório.
 - A temperatura e a variação da carga durante o teste são observações de bancada. O próximo resultado funcional depende do log do ensaio real, com o cenário exercitado e o resultado observado. Esta alteração foi validada em dash e bash, com pstore e retorno ao Android simulados.
+
+
+## Consolidação Kits 56–108 no fork s21xnu (2026-12-06 a 2026-12-09)
+
+Todo o trabalho desenvolvido nos kits 56–108 foi consolidado na `main` de `rguisantos/s21xnu` via PR #10 (`b254de78`, patches `0204`–`0234` + pilha userland Mesa/EAGL/CoreImage/RedwoodMetal), e os PRs antigos #6, #7, #8 e #9 foram encerrados com rastreabilidade.
+
+- **Display 120 Hz + DPU scaling + brilho manual (kits 56–97, `xnu-log-103.txt` e `xnu-log-105.txt`):**
+  - Escala DPU de painel inteiro `1440×3200` + toque `sec_ts` alinhado (`0204`–`0207`, `0209`).
+  - Painel Samsung `s6e3had` em `1440×3200 @ 120,54 Hz` HS120 via DSIM0 (`0221`, `sweet120=1`), `AppleCLCD` `8333 us`, `CA_HEARTBEAT_RATE=120` e desbloqueio 120 fps em apps/SpringBoard (`S21FPS120`): `1500` flips com `0 late`, média `8,44 ms/quadro`.
+  - Brilho manual via `AppleARMBacklight` → DSIM0 DCS `0x51` (`0208` + `0225`, `sweetbl=1`): `64 sent, 0 failed`, confirmado pelo controle deslizante da Central de Controle.
+- **Metal escopado + estabilidade Mali-G78 (kits 65–97, 107–108):**
+  - Pool de tabelas de página Mali ampliado para 4 MiB / 1024 páginas (`0216`), scaler com sub-retângulo (`0219`), limite de BO aumentado para `1536 MiB` (`0220`), e `libs21eagl` ampliado para `2048` slots IOSurface. `0` crashes de SpringBoard/backboardd e `0` `bo refused`.
+  - `RedwoodMetal.bundle` + `libredwoodair.dylib` (AIR→NIR→Panfrost) renderizando papel de parede ao vivo Astronomia (`AegirPoster`), miniatura e os 5 cartões da galeria.
+  - Em `xnu-log-116.txt` (Kit 107), `S21AIR107` compilou e rodou `ribbonVertex+ribbonFragment` e `shadowVertex+shadowFragment` do `PridePosterExtension` na Mali-G78; Kit 108 (pendente de teste no aparelho) adiciona `S21PBD108` (fix crash nil-queue do `PosterBoard`) e `S21AIR108` (retorno struct/array no `setup` + zero-pad de UBO não vinculada).
+- **Passcode persistente & Wi-Fi auto-join + multi-rede (kits 98–104, `xnu-log-108`/`109`/`112`/`113`):**
+  - `0222` (AKS wrap/unwrap Keychain) + `0223` (`sweetpasscode=2`): código de acesso salvo entre reboots e desbloqueio confirmado no aparelho.
+  - `0224` (`APPLE80211_IOC_RSSI_BOUNDS`) + `0228` (`TKIP`/`WPA1`/`WPA` caps): conexão em AP ESP8266 WPA/TKIP, troca para roteador WPA2 e `auto-join` automático em `17,9 s` após reboot sem redigitar senha.
+- **Safari / WebKit sRGB (kit 106, `xnu-log-115.txt`):**
+  - `adt.bin` `artwork-display-gamut = "sRGB"` + `0230` (invalidação única de `com.apple.MobileGestalt.plist` antes do `launchd`): superfícies `'b3a8'` caíram de `258` para `0`, WebKit renderizou `572` superfícies `BGRA` e o Safari exibiu páginas normalmente.
+- **Periféricos e sistema (kits 101–108):**
+  - `0226` + `S21TRUST102`: fsctls HFSX `APFSIOC_SYNC_ROOT_*` (app Arquivos) e confiança de apps no FrontBoardServices.
+  - `0227` + `0233`: Cirrus Logic `CS40L25A` (`0x40`, `devid=0x0040A25A`) validado vibrando no hardware (kit 103); `/dev/redwood-haptic` pronto (`sweethaptic=3`).
+  - `0232` + `0234`: sonda `BCM4389` Bluetooth UART1 (`0x10840000`) + `PE_halt_restart` incondicional via `PMU_PS_HOLD_CONTROL` (`0x1586030c`) + retenção de linhas `bt:`/`haptic:`/`s21 halt:` no pstore (kit 108, pendente de teste no aparelho).
+- Evidências públicas registradas em `docs/references/tracker-s21u-20261208.md` e `docs/references/tracker-s21u-20261209.md`.
+

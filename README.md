@@ -7,34 +7,43 @@ da Apple, `xnu-8796`) diretamente, sem Linux no meio. O Android continua
 instalado e com os dados intactos; a troca entre os dois é feita por script.
 
 > **Projeto de pesquisa, não é um sistema para uso diário.** O iOS sobe até a
-> tela inicial com toque, Wi-Fi e a interface desenhada pela GPU; áudio,
-> câmera e dados móveis não funcionam. Requer bootloader desbloqueado (queima
-> o Knox) e recovery personalizada.
+> tela inicial em **120 Hz** nativos com toque, Wi-Fi (auto-join + Keychain),
+> Safari, código de acesso, brilho manual e interface desenhada pela Mali-G78;
+> áudio, câmera e dados móveis ainda não funcionam. Requer bootloader
+> desbloqueado (queima o Knox) e recovery personalizada.
 
 *English summary: experimental native boot of iOS 16.7.16 on the Exynos
 Galaxy S21 Ultra through the stock S-Boot, using a fork of the open-source
 XNU kernel. Android stays installed; the iOS root lives in the raw tail of
 the userdata partition. Status table below.*
 
-## Estado atual (02/12/2026)
+## Estado atual (09/12/2026)
 
-Observado no aparelho, com log ou foto. Detalhes e provas em
+Observado no aparelho (`SM-G998B`, `p3s`), com log ou confirmação visual.
+Detalhes e evidências em
 [`docs/references/tracker-s21u-20261201.md`](docs/references/tracker-s21u-20261201.md),
-[`docs/references/tracker-s21u-20261202-gpu.md`](docs/references/tracker-s21u-20261202-gpu.md)
-e no [`worklog.md`](worklog.md).
+[`docs/references/tracker-s21u-20261204-display.md`](docs/references/tracker-s21u-20261204-display.md),
+[`docs/references/tracker-s21u-20261208.md`](docs/references/tracker-s21u-20261208.md),
+[`docs/references/tracker-s21u-20261209.md`](docs/references/tracker-s21u-20261209.md)
+e no [`worklog.md`](worklog.md). Todos os patches (`0146`–`0234`) estão
+consolidados na `main` de [`rguisantos/s21xnu`](https://github.com/rguisantos/s21xnu) (PR #10).
 
 | Área | Estado | Observação |
 |------|--------|------------|
-| Boot até a tela inicial | ✅ funciona | Tela de bloqueio, desbloqueio e tela inicial (Fotos, Ajustes) |
-| Toque e botões | ✅ funciona | Touch `sec_ts`; Vol+ e Vol− por 3 s reiniciam na recovery |
-| Bateria | ✅ funciona | Porcentagem e estado de carga no iOS (leitura do MAX77705) |
-| Armazenamento | ✅ funciona | Leitura e escrita na raiz do iOS; ajustes persistem entre boots |
-| GPU (Mali-G78) | ✅ funciona | A interface do iOS é desenhada pela GPU com Mesa (Panfrost) e OpenGL ES (kits 37-42); ~10 ms de render por quadro. Pendências: listras horizontais nas animações (fork 0184 em teste), faixa preta no relógio do Fotos, uma travada rara ao abrir apps |
-| Wi-Fi (BCM4389) | ✅ funciona | WPA2 conecta e navega (fork 0168); lista de redes em ~11-23 s, hora certa pelo RTC (0169). Pendência: a senha da rede não fica salva entre boots |
-| CPU / desempenho | ✅ funciona | 8 núcleos estáveis (kit 41), com o iOS nos A78 + X1; DVFS com governador de carga |
-| Memória | ✅ funciona | 4 GB para o iOS (kit 42, `--ram-mb 4096`), sem processos encerrados por falta de memória |
-| Temperatura | 🟡 em andamento | Limites pelos sensores do próprio SoC (clocks e carga); a temperatura da bateria não é atualizada fora do Android (fork 0182 deixa de usá-la para os clocks) |
-| Áudio, câmera, Bluetooth, dados móveis | ❌ não funciona | Não implementados |
+| Boot e estabilidade | ✅ funciona | Boot nativo via S-Boot em 8 núcleos + 4 GiB RAM (DVFS); 0 crashes de SpringBoard/backboardd e 0 panics nos kits 95–107 |
+| Tela 120 Hz e GPU (Mali-G78) | ✅ funciona | Painel `s6e3had` em `1440×3200 @ 120,54 Hz` HS120 (`0221`, `sweet120=1`), escala via DPU + double-buffer page flip (`0201`–`0209`, 0 flips atrasados), Mesa 26.2.4 Panfrost GLES (`libs21eagl` 2048 slots IOSurface, teto BO 1536 MiB `0220`, pool 4 MiB `0216`, `S21FPS120`, ~8,4 ms/quadro) |
+| Safari / WebKit | ✅ funciona | Gama `sRGB` no ADT + limpeza única do cache `MobileGestalt` (`0230`): 0 superfícies `'b3a8'`, 572 superfícies `BGRA` renderizadas, páginas carregando normalmente no Safari (`xnu-log-115.txt`) |
+| Metal (escopado) | 🟡 em andamento | `RedwoodMetal.bundle` → `libredwoodair.dylib` (AIR→NIR) → Mesa Panfrost (`s21metal=2`); papel de parede Astronomia (`AegirPoster`), miniatura e os 5 cartões da galeria renderizam e animam na Mali-G78; correções de AIR para `PridePosterExtension` (`S21AIR107`/`108`) e `PosterBoard` (`S21PBD108`) no kit 108 |
+| Toque, teclado e botões | ✅ funciona | Touch `sec_ts` escalado para o painel inteiro (`0205`/`0207`), teclado na tela; Vol+ e Vol− por 3 s reiniciam na recovery |
+| Wi-Fi (`BCM4389`) | ✅ funciona | WPA2-PSK e WPA/TKIP (`0228`), persistência no Keychain (`0222`), troca entre múltiplas redes e reconexão automática (`auto-join` em 17,9 s após reboot, `0224`) verificados (`xnu-log-112`/`113`) |
+| Código de acesso (Passcode) | ✅ funciona | `sweetpasscode=2` (`0222` + `0223`): keybag do sistema salvo entre reboots e desbloqueio da tela de bloqueio validado no aparelho (`xnu-log-108`/`109`) |
+| Brilho manual | ✅ funciona | Controle deslizante da Central de Controle atua no painel via `AppleARMBacklight` → DSIM0 DCS `0x51` (`0208`/`0225`, `sweetbl=1`, 0 falhas); brilho automático aguarda driver do sensor de luz ambiente (`0213` pronto no HID) |
+| Bateria, RTC e térmica | ✅ funciona | Métricas reais do `MAX77705` (`0211`/`0212`), RTC `S2MPS23` (`0169`), 4 degraus TMU CPU/GPU (78/82/86/92 °C) + termistores GPADC + limitação de carga (`0187`) validados em 120 Hz |
+| Armazenamento e Arquivos | ✅ funciona | Escrita UFS mapeada (`0152`/`0165`), fsctls HFSX `APFSIOC_SYNC_ROOT_*` (`0226`) e confiança de apps (`S21TRUST102`) |
+| Háptico (`CS40L25A`) | 🟡 em andamento | Cirrus Logic `CS40L25A` (`0x40`, `devid=0x0040A25A`) validado vibrando no hardware (`0227`); dispositivo `/dev/redwood-haptic` pronto (`0233`); integração HAL Actuator do iOS em seguida |
+| Bluetooth (`BCM4389`) | 🟡 em andamento | Sonda Exynos 2100 UART1 (`0x10840000`) + `CMU_PERIC1`/`BT_EN`/`BT_WAKE` adicionada (`0232`/`0234`, `sweetbt=1`) |
+| Desligar / Reiniciar | 🟡 em andamento | `PMU_PS_HOLD_CONTROL` (`0x1586030c`) + `INFORM3` + `SWRESET` ligados incondicionalmente a `PE_halt_restart` (`0225`/`0229`/`0234`) |
+| Áudio, câmera, dados móveis | ❌ não funciona | Não implementados |
 
 ## Como funciona
 
