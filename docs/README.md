@@ -1,6 +1,6 @@
 # Guia da documentação
 
-## iOS 16 no S21 Ultra (caminho atual, 01/12/2026)
+## iOS 16 no S21 Ultra (caminho atual, 09/12/2026)
 
 | Documento | Assunto |
 |-----------|---------|
@@ -11,10 +11,13 @@
 | [s21xnu-spen-p3s.md](s21xnu-spen-p3s.md) | S Pen (Wacom W9020) |
 | [kernel-ksu.md](kernel-ksu.md) | Kernel Android com KernelSU Next |
 | [estudo-oneios-p3s.md](estudo-oneios-p3s.md) | Estudo do OneiOS (alternativa avaliada) |
-| [references/tracker-s21u-20261201.md](references/tracker-s21u-20261201.md) | Estado observado por área, com evidências |
+| [references/tracker-s21u-20261201.md](references/tracker-s21u-20261201.md) | Estado inicial observado por área (kits iniciais) |
+| [references/tracker-s21u-20261204-display.md](references/tracker-s21u-20261204-display.md) | Correções de crashes de CoreImage/Lock Screen e page flip DPU (kits 51–54) |
+| [references/tracker-s21u-20261208.md](references/tracker-s21u-20261208.md) | Tela 120 Hz HS120, brilho manual, Metal escopado (Astronomia), estabilidade e térmica (kits 86–97) |
+| [references/tracker-s21u-20261209.md](references/tracker-s21u-20261209.md) | Passcode persistente, Wi-Fi auto-join + TKIP, Safari sRGB, háptico CS40L25A e sonda BT (kits 98–108) |
 
 O estado de cada rodada está no [`worklog.md`](../worklog.md) e os patches
-do kernel no `NOTES.md` do fork [`rguisantos/s21xnu`](https://github.com/rguisantos/s21xnu).
+do kernel (`0146`–`0234`) estão consolidados na `main` do fork [`rguisantos/s21xnu`](https://github.com/rguisantos/s21xnu) (ver `NOTES.md`).
 
 ## Pesquisa anterior (bare-metal, LK, A0)
 
