@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 300
     env:
       IOS_ROOT_SENHA: ${{ secrets.IOS_ROOT_SENHA }}
-      S21XNU_COMMIT: a128f07b04987e60f5e13e2ce67b19ae009672cd
+      S21XNU_COMMIT: d489d7756b1921b2ea298e570e59f950d1356e01
       APFS_FUSE_COMMIT: 66b86bd525e8cb90f9012543be89b1f092b75cf3
     steps:
       - name: Senha do artefato
@@ -49,7 +49,7 @@ jobs:
       - name: s21xnu fixado
         run: |
           git init -q /tmp/s21xnu
-          git -C /tmp/s21xnu fetch -q --depth 1 https://github.com/jimmycarles9991-glitch/s21xnu "$S21XNU_COMMIT"
+          git -C /tmp/s21xnu fetch -q --depth 1 https://github.com/rguisantos/s21xnu "$S21XNU_COMMIT"
           git -C /tmp/s21xnu checkout -q FETCH_HEAD
       - name: Montar a raiz
         run: |
