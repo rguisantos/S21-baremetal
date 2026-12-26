@@ -5806,3 +5806,18 @@ Todo o trabalho desenvolvido nos kits 56–108 foi consolidado na `main` de `rgu
   - `0232` + `0234`: sonda `BCM4389` Bluetooth UART1 (`0x10840000`) + `PE_halt_restart` incondicional via `PMU_PS_HOLD_CONTROL` (`0x1586030c`) + retenção de linhas `bt:`/`haptic:`/`s21 halt:` no pstore (kit 108, pendente de teste no aparelho).
 - Evidências públicas registradas em `docs/references/tracker-s21u-20261208.md` e `docs/references/tracker-s21u-20261209.md`.
 
+
+## Kit 124 no s21xnu (2026-12-26)
+- Código no ramo `claude/kit124` do `rguisantos/s21xnu`, a partir do PR 11. **Nada rodou no aparelho ainda.** Detalhes,
+  chaves de boot, marcadores e hashes: `NOTES.md` desse ramo, seção "Kit 124".
+- Kernel (`0246`, `0247`): pula o registro extra de 11 bytes do firmware de Bluetooth da Samsung (causa provável da carga
+  parada; hipótese); limpa uma vez o cache do MobileGestalt quando existe `/product/haptics`; ao desligar, grava 'p' no
+  INFORM2; aceita parâmetros de boot extras pela ADT (`sweet-boot-args`).
+- Userland: sincronização da GPU que libera quem espera quando um envio falha, cache de shaders em disco, desfoque em meia
+  escala, funções de shader do AetherMetal e envio da vibração do iOS ao motor (esta precisa de uma raiz com o
+  `SweetAudio.driver`; até lá, não usar `mkadt.py --haptics`).
+- Validado: testes no computador (`tools/test_kit124.py`, `air/test-air-math.sh` com 169 verificações, teste do shim) e
+  compilação no GitHub Actions da `libs21ci`, do plug-in de som e do Mesa. Os patches do kernel compilaram no run do kit 125,
+  que contém o kit 124.
+- Pendente: compilação do Metal e do kernel só do kit 124 (sem máquina macOS livre no GitHub) e o teste no aparelho,
+  começando pelo Bluetooth. O desligamento completo (PMIC) e o sensor de luz seguem no ramo `claude/kit125`.
