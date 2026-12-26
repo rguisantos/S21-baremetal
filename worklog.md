@@ -5817,7 +5817,6 @@ Todo o trabalho desenvolvido nos kits 56–108 foi consolidado na `main` de `rgu
   escala, funções de shader do AetherMetal e envio da vibração do iOS ao motor (esta precisa de uma raiz com o
   `SweetAudio.driver`; até lá, não usar `mkadt.py --haptics`).
 - Validado: testes no computador (`tools/test_kit124.py`, `air/test-air-math.sh` com 169 verificações, teste do shim) e
-  compilação no GitHub Actions da `libs21ci`, do plug-in de som e do Mesa. Os patches do kernel compilaram no run do kit 125,
-  que contém o kit 124.
-- Pendente: compilação do Metal e do kernel só do kit 124 (sem máquina macOS livre no GitHub) e o teste no aparelho,
+  compilação no GitHub Actions da `libs21ci`, do plug-in de som, do Mesa e do kernel (run 51968266719).
+- Pendente: compilação do Metal (sem máquina macOS livre no GitHub) e o teste no aparelho,
   começando pelo Bluetooth. O desligamento completo (PMIC) e o sensor de luz seguem no ramo `claude/kit125`.
