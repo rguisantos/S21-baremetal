@@ -1,0 +1,147 @@
+# Modem S5123 no S21 Ultra: estudo do primeiro passo
+
+Data: 27/12/2026 (horário de Campo Grande). Alvo: SM-G998B (`p3s`, Exynos 2100), iOS 16.7.16, kernel do ramo `claude/kit125`
+de [`rguisantos/s21xnu`](https://github.com/rguisantos/s21xnu).
+
+**Este documento é um estudo por leitura de código.** Nada foi compilado, gravado ou testado no aparelho. O que
+outros projetos dizem que funciona é relato dos autores, não medição nossa.
+
+## Conclusão
+
+- Ligar o modem pelo nosso kernel parece viável. O modem fica dentro do Exynos 2100 e conversa por memória
+  compartilhada. Não precisa de SPI nem de PCIe, como no S20.
+- O [s21-modem](https://github.com/PhialsBasement/s21-modem) relata, no mesmo SM-G998B e em Linux, registro na rede,
+  dados móveis, SMS e chamadas VoLTE com a operadora Telstra. O teto conhecido deste hardware é, portanto, mais alto
+  do que "o modem liga, mas não registra".
+- O [Jesvi-iOS](https://github.com/jesvi-eulah/Jesvi-iOS) relata LTE, SMS e VoLTE no **iOS 16.5** do Galaxy S20 LTE, que usa
+  um modem da mesma família (S5123). É a melhor referência para a ponte com o iOS.
+- Não achei prova de 5G nem de eSIM neste modem fora do Android. Os dois ficam sem previsão.
+- O primeiro kit deve só ler registradores. Ligar o modem vem depois que o calor estiver resolvido.
+
+## Projetos lidos
+
+| Projeto | Commit | Aparelho | O que o autor relata |
+|---|---|---|---|
+| [papadopouloskyriakos/unboundsrv](https://github.com/papadopouloskyriakos/unboundsrv) | `670182c` | SM-G998B, Linux | Modem liga em cerca de 2 s, fica online e responde. **Nunca foi testado com chip**, então não houve tentativa de registro |
+| [PhialsBasement/s21-modem](https://github.com/PhialsBasement/s21-modem) | `1cd7f76` | SM-G998B, Linux com o kernel da Samsung | Registro, dados, VoLTE e SMS por IMS, só na Telstra. Sem 2G/3G e sem emergência |
+| [jesvi-eulah/Jesvi-iOS](https://github.com/jesvi-eulah/Jesvi-iOS) | `1b184e5` | SM-G980F, iOS 16.5 | Dados LTE, VoLTE e SMS. Registro na Jio em cerca de 20 s |
+| [appmeloncreator/iTensor](https://github.com/appmeloncreator/iTensor) | `92a29f7`, ramo `kernel` | Pixel 9 Pro, iOS | Exynos 5400 com driver no kernel, registro LTE e chamadas no app Telefone |
+
+Os documentos de celular do Jesvi-iOS são de datas diferentes. `s20.md` e `flow.md` param em 12/11 e dizem que não há LTE.
+`provisioning.md`, de 20/11, e o README são posteriores e relatam o registro.
+
+## O que o nosso kernel já tem
+
+| Necessidade | Situação no kit 125 |
+|---|---|
+| Chamada ao monitor seguro (SMC) | Existe em `0028` (`su_smc`), usada pelo UFS |
+| Registradores do PMU `0x15860000` | Já mapeados por vários patches |
+| Mapear memória sem cache | `ml_io_map_unmappable` com `VM_WIMG_WCOMB`, usado no Wi-Fi (`0142`) |
+| Memória do modem livre | Sim, no papel. O modem usa `0x880000000-0x88d7fffff` e `0x890000000-0x899ffffff`. O XNU começa em `0x8c0000000` |
+| Ler a partição do firmware | Falta. O driver UFS só expõe a partição do iOS |
+| Interrupções do modem | Faltam. O nosso GIC só trata o timer e o sinal entre núcleos, então a primeira versão consulta por tempo |
+| Serviço de telefonia do iOS | Falta. O CommCenter foi retirado da raiz por `sweet-root-tweaks.py` |
+
+As duas faixas de memória foram conferidas em duas fontes: o DTB HZC2 do aparelho
+([dts-upload-hzc2.json](references/dts-upload-hzc2.json)) e a tabela do unboundsrv. Os demais endereços abaixo vêm só do
+unboundsrv, que os tirou do firmware `G998BXXSIHYK1`. **Falta conferi-los no DTBO HZC2** antes de escrever em qualquer um.
+
+## Como o modem é ligado
+
+Fatos extraídos do módulo `p3s-cpif` e do `cpboot.py`. Nenhum código foi copiado.
+
+### Endereços
+
+| Item | Valor |
+|---|---|
+| Região do firmware (CP) | `0x880000000`, `0x0d000000` bytes |
+| Voz (VSS) | `0x88d000000`, `0x00800000` bytes |
+| Mensagens (IPC) | `0x890000000`, `0x00800000` bytes |
+| Pacotes de entrada (PKTPROC) | `0x890800000`, `0x01000000` bytes |
+| Mailbox | `0x15940000`, SPI 11 a 15 |
+| Reset pedido pelo modem | SPI 476 |
+| `AP2CP_CFG` | `0x14020000`. Só acessar com o modem alimentado: sem energia, o acesso derruba o aparelho |
+| Controle no IPC | base + `0xc0`: `ap2cp_msg` +0, `cp2ap_msg` +4, estado do AP +8, estado do modem +`0xc` |
+
+### Energia (deslocamentos no PMU)
+
+1. `CP_CTRL_S` bit 3 = 1, pelo monitor seguro (`0x82000700`; leitura 3, escrita 4).
+2. `SYSTEM_OUT` (`0x3c20`) bit 9 = 1.
+3. Esperar `VGPIO_TX_MONITOR` (`0x0a10`) bit 29, depois 280 µs.
+4. `CP_OUT` (`0x3920`) bit 22 = 1.
+5. `CP_CONFIGURATION` (`0x3900`) bit 0 = 1.
+6. Esperar `CP_STATUS` (`0x3904`) bit 0 e `CP_IN` (`0x3924`) bit 4.
+
+Cada espera precisa de limite (200 ms na referência). Se falhar, `CP_CONFIGURATION` volta a 0.
+
+**A ordem é obrigatória.** O autor viu a sequência curta (EVT0) travar o firmware de energia até reiniciar. No nosso
+caso isso atingiria também botões, relógio e o desligamento do kit 125, que usam o mesmo ACPM.
+
+### Firmware e partida
+
+1. Pedir a inicialização segura (modo 2). A janela de pacotes (modo 11) deve ser configurada mesmo que o modo 2
+   responda `CP_NOT_WORKING`.
+2. Copiar para a região CP as partes listadas no índice (TOC) da partição `radio`, mais a cópia da NV em RAM.
+3. Pedir a verificação de assinatura: índice (modo 7), VSS (modo 12), BOOT e MAIN (modo 0). Enquanto a resposta for
+   "não terminou", repetir com o modo 8.
+4. Preencher controle e tabelas de clock MIF, CP_CPU e CP. Com tabelas vazias, o modem reinicia cerca de 4 s depois.
+5. Escrever 1 em `AP2CP_CFG` e esperar o estado do modem ficar diferente de zero.
+6. Trocar `0x900D`/`0xA00D` e `0x9F00`/`0xAF00` com o carregador.
+7. Responder `INIT_START` com `PIF_INIT_DONE`, e `PHONE_START` com `INIT_END`. O modem fica online.
+8. Atender o serviço de NV (canal 245). Segundo o s21-modem, sem ele o modem não chega a online.
+
+O Jesvi-iOS usa a mesma troca `INIT_START`/`PHONE_START` no S20 e traz um exemplo já executado em XNU.
+
+## IMEI e EFS
+
+O IMEI e a calibração ficam na EFS. Uma escrita errada ali pode ser irreversível. Regras para qualquer kit do modem:
+
+- Nenhum caminho de escrita para `radio`, `efs`, `sec_efs` ou `cpefs`. O leitor novo deve recusar escrita por construção,
+  com a faixa da partição conferida em cada leitura.
+- O modem **pede para gravar** a NV depois de ligar. Essas gravações vão para uma cópia em RAM e somem ao reiniciar.
+- Não montar a EFS: montar pode reproduzir o journal, o que escreve no disco.
+- Não registrar IMEI, IMSI, ICCID, número ou conteúdo da NV em log. Os logs vão para um repositório no GitHub.
+- Antes do primeiro teste que liga o modem, ter um backup de `efs`, `sec_efs`, `cpefs` e `radio` fora do aparelho.
+- Não usar NV de outro aparelho e não alterar o IMEI.
+
+## Plano
+
+Um parâmetro de boot, `s21cp=N`, executa até a etapa N. Sem ele, nada é tocado. Nome e números são proposta.
+
+| Etapa | O que faz | Escreve no hardware? | Passa se |
+|---|---|---|---|
+| 0 | No computador: conferir endereços no DTBO HZC2 e o índice do firmware | Não | Endereços iguais, CRC do firmware certo |
+| 1 | Ler o estado do modem no PMU e o índice da partição `radio` | Não | Valores no log e iOS igual ao de antes |
+| 2 | Ligar a energia do modem, ler o estado e desligar | Sim, energia | `CP_STATUS` vai a 1 e volta a 0; botões seguem funcionando |
+| 3 | Copiar o firmware para a RAM e pedir a assinatura | Sim, RAM e monitor seguro | Todas as verificações respondem 0 |
+| 4 | Partida completa, com a NV em RAM | Sim, modem ligado | Modem online por 10 minutos, sem reiniciar |
+| 5 | Perguntar versão e se há chip | Sim, mensagens | Versão no log e "chip presente", sem identificadores |
+
+O rádio fica desligado nas etapas 1 a 5. Ligar o rádio e registrar na rede é outra decisão.
+
+Regras: um kit por etapa; a etapa seguinte só começa com o log da anterior; a etapa 2 espera o resultado do calor do
+kit 126, porque o aparelho já reiniciou a 105 °C sem o modem ligado.
+
+## Depois do primeiro passo
+
+1. **Registro e chip:** protocolo Samsung IPC 4.1. Referência: `ril4.py` do s21-modem.
+2. **Dados:** interface `utun` alimentada pelos pacotes do modem, como no Jesvi-iOS e no iTensor.
+3. **Barra de sinal e Ajustes:** no Jesvi-iOS são telas e ganchos próprios, porque o CommCenter não fala com este modem.
+4. **SMS e chamadas:** IMS da operadora e um provedor CallKit. As chamadas dependem do alto-falante e do microfone.
+5. **5G e eSIM:** sem referência que funcione neste modem.
+
+Nas operadoras do Brasil, dados tendem a depender só do APN. VoLTE pode exigir ajuste por operadora. Nenhum dos projetos
+foi testado aqui.
+
+## Dúvidas em aberto
+
+- Em que estado o S-Boot deixa o modem quando o iOS começa? A etapa 1 responde.
+- O monitor seguro aceita estes pedidos vindos do nosso kernel? O UFS já usa SMC, mas não estes comandos.
+- A região do modem pode ser lida antes de ligá-lo? A referência avisa que a leitura pode falhar; a etapa 1 não tenta.
+- O que acontece se o iOS reiniciar com o modem ligado? O reinício deve antes desligar o modem; falta projetar.
+- Quanto o modem esquenta e gasta? Sem medida.
+
+## Licenças
+
+unboundsrv e s21-modem são GPL-2.0. No Jesvi-iOS, o auxiliar combinado do modem é GPL-2.0, com partes MIT. Este estudo usa
+fatos (endereços, ordem, valores). Trazer código de qualquer um exige o sim do dono e a conferência da licença.

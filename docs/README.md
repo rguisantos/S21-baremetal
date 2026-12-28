@@ -9,6 +9,7 @@
 | [xnu-s21xnu-p3s.md](xnu-s21xnu-p3s.md) | Kit XNU no p3s: contrato de hardware, boot.img pelo S-Boot, patches |
 | [s21xnu-wifi-bcm4389-hzc2.md](s21xnu-wifi-bcm4389-hzc2.md) | Wi-Fi BCM4389: firmware, NVRAM, CLM e driver |
 | [s21xnu-spen-p3s.md](s21xnu-spen-p3s.md) | S Pen (Wacom W9020) |
+| [modem-s5123-p3s.md](modem-s5123-p3s.md) | Modem S5123 (chip, 4G): estudo do primeiro passo e regras para IMEI/EFS |
 | [kernel-ksu.md](kernel-ksu.md) | Kernel Android com KernelSU Next |
 | [estudo-oneios-p3s.md](estudo-oneios-p3s.md) | Estudo do OneiOS (alternativa avaliada) |
 | [references/tracker-s21u-20261201.md](references/tracker-s21u-20261201.md) | Estado inicial observado por área (kits iniciais) |
