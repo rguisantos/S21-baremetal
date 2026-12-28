@@ -5828,3 +5828,10 @@ Todo o trabalho desenvolvido nos kits 56–108 foi consolidado na `main` de `rgu
   Grava os dados novos depois do fim do pacote e o cabeçalho por último. O firmware é da Samsung e não entra no git.
 - Serve às etapas `s21mfc=3` e `s21mfc=4` do kernel (`rguisantos/s21xnu`, ramo `claude/kit-video`, `docs/video-mfc.md`).
 - Validado: `lab/s21xnu-p3s/video/test_mfc_drop_add.py`, 7 testes com um arquivo comum no lugar da userdata. **Nada rodou no aparelho.**
+
+## Vídeo pelo chip: teste 1 passou, e a biblioteca do iOS entra no pacote (2026-12-28, ramo `claude/video-mfc-2`)
+- Log 138 (`video-chip-1.zip`, teste 1, `s21mfc=2`): o decodificador ligou e respondeu, sem travar. O teste 2 (`s21mfc=4`) ainda falta.
+- `lab/s21xnu-p3s/video/mfc_drop_add.py --biblioteca libs21mfc.dylib` põe também a biblioteca, como `/usr/bin/libs21mfc.dylib`. Rodar de
+  novo troca só o que mudou. Sem a opção, faz o mesmo de antes.
+- Serve à etapa `s21mfc=5` do kernel, em que o iOS usa o decodificador (`rguisantos/s21xnu`, ramo `claude/video-mfc-2`, `docs/video-mfc.md`).
+- Validado: `test_mfc_drop_add.py`, 8 testes com um arquivo comum no lugar da userdata. **A etapa 5 e a opção nova não rodaram no aparelho.**

@@ -16,6 +16,7 @@ import mfc_drop_add as m  # noqa: E402
 g = m.g
 FILES = [("/usr/bin/libs21eagl.dylib", os.urandom(123457), 0o755), ("/usr/bin/RedwoodMetal.bundle/Info.plist", b"plist", 0o644)]
 FW = os.urandom(700000)
+LIB = bytes.fromhex("cffaedfe0c0000010000000006000000") + bytes(500) + b"/usr/bin/libs21mfc.dylib\0" + os.urandom(60001)
 START, IMAGE, ROOM = 100, 50, 4096 + 50 + 1024
 
 
@@ -24,8 +25,8 @@ def disk_of(pack):
 
 
 class Tests(unittest.TestCase):
-    def apply(self, old, fw):
-        head, first, body = m.add(old, fw)
+    def apply(self, old, fw, *more):
+        head, first, body, _ = m.add(old, [(m.DEST, fw, 0o644), *more])
         self.assertGreaterEqual(first * 4096, len(old))
         return head + old[4096:].ljust(first * 4096 - 4096, b"\0") + body
 
@@ -40,18 +41,39 @@ class Tests(unittest.TestCase):
 
     def test_again_and_another_version(self):
         one = self.apply(g.build_pack(FILES), FW)
-        self.assertIsNone(m.add(one, FW))
+        self.assertIsNone(m.add(one, [(m.DEST, FW, 0o644)]))
         two = self.apply(one, FW[4:])
         ents = g.check_readback(two[:4096], two)
         self.assertEqual([e[0] for e in ents].count(m.DEST), 1)
         self.assertEqual(len(ents), 3)
         g.check_readback(one[:4096], one[:4096] + two[4096:])      # o cabeçalho antigo ainda vale
 
+    def test_library(self):
+        lib = (m.LIB_DEST, LIB, 0o755)
+        one = self.apply(g.build_pack(FILES), FW)
+        two = self.apply(one, FW, lib)                                # só ela entra
+        self.assertEqual(two, g.build_pack(FILES + [(m.DEST, FW, 0o644), lib]))
+        self.assertIsNone(m.add(two, [(m.DEST, FW, 0o644), lib]))
+        both = self.apply(g.build_pack(FILES), FW, lib)
+        self.assertEqual(both, two)
+        three = self.apply(two, FW, (m.LIB_DEST, LIB + b"2", 0o755))  # outra versão: a antiga sai da lista
+        ents = g.check_readback(three[:4096], three)
+        self.assertEqual([e[0] for e in ents].count(m.LIB_DEST), 1)
+        self.assertEqual([e[0] for e in ents if e[0] != m.LIB_DEST], [f[0] for f in FILES] + [m.DEST])
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "l")
+            for data, good in ((LIB, True), (LIB[:12] + b"\x02" + LIB[13:], False), (LIB.replace(b"mfc", b"xyz"), False), (b"", False)):
+                pathlib.Path(p).write_bytes(data)
+                if good:
+                    self.assertEqual(m.read_library(p), LIB)
+                else:
+                    self.assertRaises(m.Refused, m.read_library, p)
+
     def test_damaged_pack_refused(self):
         bad = bytearray(g.build_pack(FILES))
         bad[5000] ^= 1
         with self.assertRaises(m.Refused):
-            m.add(bytes(bad), FW)
+            m.add(bytes(bad), [(m.DEST, FW, 0o644)])
 
     def test_firmware_sizes(self):
         with tempfile.TemporaryDirectory() as d:
@@ -64,8 +86,9 @@ class Tests(unittest.TestCase):
             self.assertEqual(m.read_firmware(p), FW)
 
     def test_command_line(self):
-        self.assertEqual(m.parse_cli([]), (m.SOURCE, False))
-        self.assertEqual(m.parse_cli(["--confirmar", "GRAVAR-VIDEO"]), (m.SOURCE, True))
+        self.assertEqual(m.parse_cli([]), (m.SOURCE, None, False))
+        self.assertEqual(m.parse_cli(["--confirmar", "GRAVAR-VIDEO"]), (m.SOURCE, None, True))
+        self.assertEqual(m.parse_cli(["--biblioteca", "x"]), (m.SOURCE, "x", False))
         for bad in (["x"], ["--confirmar"], ["--confirmar", "sim"], ["--firmware", "a", "--firmware", "b"], ["--outra", "1"]):
             with self.assertRaises(m.Refused):
                 m.parse_cli(bad)
@@ -77,6 +100,8 @@ class Tests(unittest.TestCase):
             dev, fw = os.path.join(d, "dev"), os.path.join(d, "fw")
             pathlib.Path(dev).write_bytes(disk)
             pathlib.Path(fw).write_bytes(FW)
+            pathlib.Path(d, "lib").write_bytes(LIB)
+            args = [os.path.join(d, "lib") if a == "LIB" else a for a in args]
             pathlib.Path(d, "ios-tail.json").write_text("{}")
             pathlib.Path(d, "ios-root.json").write_text(json.dumps({"tail_start_block": START, "blocks": IMAGE}))
             real_read, real_write, out = g.read_pack, g.write_pack, io.StringIO()
@@ -111,6 +136,11 @@ class Tests(unittest.TestCase):
         code, text, again = self.run_main(after, ["--confirmar", m.WORD])
         self.assertEqual((code, again), (0, after))
         self.assertIn("já tem este firmware", text)
+        code, text, last = self.run_main(after, ["--biblioteca", "LIB", "--confirmar", m.WORD])
+        want = g.build_pack(FILES + [(m.DEST, FW, 0o644), (m.LIB_DEST, LIB, 0o755)])
+        self.assertEqual((code, last[at * 4096:at * 4096 + len(want)]), (0, want), text)
+        self.assertNotIn("entra: /usr/bin/mfc_fw.bin", text)
+        self.assertIn("s21mfc=5", text)
 
     def test_refusals_write_nothing(self):
         disk = bytes(disk_of(g.build_pack(FILES)))
