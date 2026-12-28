@@ -94,35 +94,41 @@ O Jesvi-iOS usa a mesma troca `INIT_START`/`PHONE_START` no S20 e traz um exempl
 
 ## Conferência dos endereços
 
-Feita em 27/12/2026, só no computador. Fonte pública: [android_kernel_samsung_ex2100](https://github.com/xfwdrev/android_kernel_samsung_ex2100),
+Feita em 27/12/2026, só no computador, com duas leituras do aparelho enviadas pelo dono: `dtbo` completo e os primeiros
+16 KiB de `radio`. O `dtbo` tem SHA-256 `f7c96bf0…`, o mesmo do [HZC2 original](stock-firmware-hzc2.md). Fonte pública: [android_kernel_samsung_ex2100](https://github.com/xfwdrev/android_kernel_samsung_ex2100),
 commits `9a7841b` (pacote da Samsung, HYD5), `ebaac6c` (ramo `GXJE`) e `756951a` (ramo `rebased-11`).
 
 | Item | Resultado | Grau |
 |---|---|---|
 | Regiões `0x880000000` e `0x890000000`, PMU `0x15860000` | Iguais. O `exynos2100.dts` público tem o SHA-256 `586ca569…`, o mesmo que [reproduz o DTB HZC2](dts-source-roundtrip.md) | Provado no HZC2 |
-| Mailbox, SPI 11 a 15, SPI 476, `AP2CP_CFG`, divisão CP/VSS/IPC/PKTPROC, controle em `+0xc0` | Iguais nas oito placas p3s e nos dois ramos com DTS p3s; conferem também com a tabela HYK1 do unboundsrv | Muito provável no HZC2 |
+| Mailbox, SPI 11 a 15, SPI 476, `AP2CP_CFG`, divisão CP/VSS/IPC/PKTPROC, controle em `+0xc0` | Lidos no `dtbo` do aparelho, iguais nas oito revisões de placa; conferem também com a tabela HYK1 do unboundsrv | Provado no HZC2 |
 | Sequência de energia, bits e espera de 280 µs | Igual, na mesma ordem, a `pmucal_cp_exynos2100.h` da Samsung, sem mudança nos três commits | Confirmado na fonte da Samsung, não no binário HZC2 |
 | `CP_CTRL_S` (`0x3914`) por `0x82000700`, leitura 3 e escrita 4 | Igual em `pmucal_cp.h` | Idem |
 | Tabelas de clock MIF, CP_CPU e CP | Não conferidas. Vêm da ECT que o carregador deixa na memória | Pendente |
-| Índice (TOC) do firmware do modem | Não conferido. Falta o arquivo | Pendente |
+| Índice (TOC) do firmware do modem | Lido no aparelho. Seis entradas, no formato que o s21-modem espera | Provado; falta o CRC do conteúdo |
 
-Por que o segundo grupo não está provado: esses nós ficam no DTBO, e o repositório guarda só os hashes do DTBO HZC2, não o
-arquivo. Compilados com `dtc -a 4`, os oito overlays do ramo `GXJE` têm **exatamente os mesmos tamanhos** dos oito
-do HZC2, mas os hashes diferem. Uma diferença entre builds é esperada: o DTS grava endereços internos do kernel
-(`kallsyms_*`, `_einittext`), que mudam a cada compilação. Não dá para afirmar que é a única.
+Os oito overlays do HZC2 e os do ramo público `GXJE`, compilados com `dtc -a 4`, diferem em nove linhas cada: endereços
+internos do kernel Linux (`kallsyms_*`, `_einittext`, `swapper_pg_dir`), que mudam a cada compilação. O resto é igual.
 
 A ordem curta que travou o aparelho do autor do unboundsrv também existe na fonte da Samsung, na pasta
 `exynos2100_evt0`. A ordem deste documento é a da pasta `exynos2100`, usada no chip de varejo (EVT1). A revisão do
 chip deste aparelho ainda não foi lida: a etapa 1 deve registrar `0x10000010` bits 23:20 e **recusar a etapa 2 se não for 1**.
 
-### Arquivos que faltam
+### Índice do firmware do modem
 
-1. **`dtbo.img` do HZC2**, para provar o segundo grupo. Está no pacote AP do firmware como `dtbo.img.lz4`
-   (SHA-256 `d2887b04…`), ou na partição `dtbo` do aparelho.
-2. **Início da partição `radio`** (16 KiB), para conferir o índice. O `modem.bin.lz4` do pacote CP serve no lugar e
-   permite conferir também o CRC.
+| Parte | Posição em `radio` | Destino na região CP | Tamanho | CRC gravado |
+|---|---|---|---|---|
+| TOC | `0x0` | `0x8000` | `0x410` | não tem |
+| BOOT | `0x420` | `0x0` | `0x3b3c` | `0xc27a3a1a` |
+| MAIN | `0x3f60` | `0x10000` | `0x3cfddf4` | `0x1f366c8e` |
+| VSS | `0x3d01d60` | `0xd000000` | `0x550474` | `0x1ebbdb1b` |
+| NV | fora de `radio` | `0x9a00000` | `0x100000` | não tem |
+| OFFSET | não é carregada | não se aplica | `0x80000` | não tem |
+| INFO | `0x42521e0` | `0x9000` | `0x2dc` | `0xecba2407` |
 
-São leituras. Nenhum dos dois vem da EFS. Não versionar esses arquivos no Git.
+Destino é o endereço do índice com a máscara `0x3fffffff`. Todas as partes cabem nas regiões, sem sobreposição, e VSS cai
+no início da região de voz. O CRC só pode ser conferido com a partição inteira: a etapa 1 pode calculá-lo no aparelho.
+Os arquivos recebidos não foram versionados no Git.
 
 ## IMEI e EFS
 
@@ -142,8 +148,8 @@ Um parâmetro de boot, `s21cp=N`, executa até a etapa N. Sem ele, nada é tocad
 
 | Etapa | O que faz | Escreve no hardware? | Passa se |
 |---|---|---|---|
-| 0 | No computador: conferir endereços no DTBO HZC2 e o índice do firmware | Não | Endereços iguais, CRC do firmware certo |
-| 1 | Ler a revisão do chip, o estado do modem no PMU e o índice da partição `radio` | Não | Valores no log e iOS igual ao de antes |
+| 0 | No computador: conferir endereços no DTBO HZC2 e o índice do firmware | Não | **Feita em 27/12/2026**, exceto CRC e tabelas de clock |
+| 1 | Ler a revisão do chip, o estado do modem no PMU e o índice e o CRC da partição `radio` | Não | Valores no log e iOS igual ao de antes |
 | 2 | Ligar a energia do modem, ler o estado e desligar | Sim, energia | `CP_STATUS` vai a 1 e volta a 0; botões seguem funcionando |
 | 3 | Copiar o firmware para a RAM e pedir a assinatura | Sim, RAM e monitor seguro | Todas as verificações respondem 0 |
 | 4 | Partida completa, com a NV em RAM | Sim, modem ligado | Modem online por 10 minutos, sem reiniciar |
