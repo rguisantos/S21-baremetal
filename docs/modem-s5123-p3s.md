@@ -42,9 +42,7 @@ Os documentos de celular do Jesvi-iOS são de datas diferentes. `s20.md` e `flow
 | Interrupções do modem | Faltam. O nosso GIC só trata o timer e o sinal entre núcleos, então a primeira versão consulta por tempo |
 | Serviço de telefonia do iOS | Falta. O CommCenter foi retirado da raiz por `sweet-root-tweaks.py` |
 
-As duas faixas de memória foram conferidas em duas fontes: o DTB HZC2 do aparelho
-([dts-upload-hzc2.json](references/dts-upload-hzc2.json)) e a tabela do unboundsrv. Os demais endereços abaixo vêm só do
-unboundsrv, que os tirou do firmware `G998BXXSIHYK1`. **Falta conferi-los no DTBO HZC2** antes de escrever em qualquer um.
+A origem e o grau de conferência de cada endereço estão em [Conferência dos endereços](#conferência-dos-endereços).
 
 ## Como o modem é ligado
 
@@ -79,6 +77,8 @@ caso isso atingiria também botões, relógio e o desligamento do kit 125, que u
 
 ### Firmware e partida
 
+0. Antes de cada pedido ao monitor seguro desta lista, ligar o clock do SSS com a chamada `0x82001011` (argumento 0) e
+   desligá-lo depois (argumento 1). O driver da Samsung faz isso em volta de todos eles.
 1. Pedir a inicialização segura (modo 2). A janela de pacotes (modo 11) deve ser configurada mesmo que o modo 2
    responda `CP_NOT_WORKING`.
 2. Copiar para a região CP as partes listadas no índice (TOC) da partição `radio`, mais a cópia da NV em RAM.
@@ -91,6 +91,38 @@ caso isso atingiria também botões, relógio e o desligamento do kit 125, que u
 8. Atender o serviço de NV (canal 245). Segundo o s21-modem, sem ele o modem não chega a online.
 
 O Jesvi-iOS usa a mesma troca `INIT_START`/`PHONE_START` no S20 e traz um exemplo já executado em XNU.
+
+## Conferência dos endereços
+
+Feita em 27/12/2026, só no computador. Fonte pública: [android_kernel_samsung_ex2100](https://github.com/xfwdrev/android_kernel_samsung_ex2100),
+commits `9a7841b` (pacote da Samsung, HYD5), `ebaac6c` (ramo `GXJE`) e `756951a` (ramo `rebased-11`).
+
+| Item | Resultado | Grau |
+|---|---|---|
+| Regiões `0x880000000` e `0x890000000`, PMU `0x15860000` | Iguais. O `exynos2100.dts` público tem o SHA-256 `586ca569…`, o mesmo que [reproduz o DTB HZC2](dts-source-roundtrip.md) | Provado no HZC2 |
+| Mailbox, SPI 11 a 15, SPI 476, `AP2CP_CFG`, divisão CP/VSS/IPC/PKTPROC, controle em `+0xc0` | Iguais nas oito placas p3s e nos dois ramos com DTS p3s; conferem também com a tabela HYK1 do unboundsrv | Muito provável no HZC2 |
+| Sequência de energia, bits e espera de 280 µs | Igual, na mesma ordem, a `pmucal_cp_exynos2100.h` da Samsung, sem mudança nos três commits | Confirmado na fonte da Samsung, não no binário HZC2 |
+| `CP_CTRL_S` (`0x3914`) por `0x82000700`, leitura 3 e escrita 4 | Igual em `pmucal_cp.h` | Idem |
+| Tabelas de clock MIF, CP_CPU e CP | Não conferidas. Vêm da ECT que o carregador deixa na memória | Pendente |
+| Índice (TOC) do firmware do modem | Não conferido. Falta o arquivo | Pendente |
+
+Por que o segundo grupo não está provado: esses nós ficam no DTBO, e o repositório guarda só os hashes do DTBO HZC2, não o
+arquivo. Compilados com `dtc -a 4`, os oito overlays do ramo `GXJE` têm **exatamente os mesmos tamanhos** dos oito
+do HZC2, mas os hashes diferem. Uma diferença entre builds é esperada: o DTS grava endereços internos do kernel
+(`kallsyms_*`, `_einittext`), que mudam a cada compilação. Não dá para afirmar que é a única.
+
+A ordem curta que travou o aparelho do autor do unboundsrv também existe na fonte da Samsung, na pasta
+`exynos2100_evt0`. A ordem deste documento é a da pasta `exynos2100`, usada no chip de varejo (EVT1). A revisão do
+chip deste aparelho ainda não foi lida: a etapa 1 deve registrar `0x10000010` bits 23:20 e **recusar a etapa 2 se não for 1**.
+
+### Arquivos que faltam
+
+1. **`dtbo.img` do HZC2**, para provar o segundo grupo. Está no pacote AP do firmware como `dtbo.img.lz4`
+   (SHA-256 `d2887b04…`), ou na partição `dtbo` do aparelho.
+2. **Início da partição `radio`** (16 KiB), para conferir o índice. O `modem.bin.lz4` do pacote CP serve no lugar e
+   permite conferir também o CRC.
+
+São leituras. Nenhum dos dois vem da EFS. Não versionar esses arquivos no Git.
 
 ## IMEI e EFS
 
@@ -111,7 +143,7 @@ Um parâmetro de boot, `s21cp=N`, executa até a etapa N. Sem ele, nada é tocad
 | Etapa | O que faz | Escreve no hardware? | Passa se |
 |---|---|---|---|
 | 0 | No computador: conferir endereços no DTBO HZC2 e o índice do firmware | Não | Endereços iguais, CRC do firmware certo |
-| 1 | Ler o estado do modem no PMU e o índice da partição `radio` | Não | Valores no log e iOS igual ao de antes |
+| 1 | Ler a revisão do chip, o estado do modem no PMU e o índice da partição `radio` | Não | Valores no log e iOS igual ao de antes |
 | 2 | Ligar a energia do modem, ler o estado e desligar | Sim, energia | `CP_STATUS` vai a 1 e volta a 0; botões seguem funcionando |
 | 3 | Copiar o firmware para a RAM e pedir a assinatura | Sim, RAM e monitor seguro | Todas as verificações respondem 0 |
 | 4 | Partida completa, com a NV em RAM | Sim, modem ligado | Modem online por 10 minutos, sem reiniciar |

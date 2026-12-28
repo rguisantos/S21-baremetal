@@ -5811,3 +5811,11 @@ Todo o trabalho desenvolvido nos kits 56–108 foi consolidado na `main` de `rgu
 - Leitura de unboundsrv `670182c`, s21-modem `1cd7f76`, Jesvi-iOS `1b184e5` e iTensor `92a29f7`. Resultado e plano em etapas em [docs/modem-s5123-p3s.md](docs/modem-s5123-p3s.md).
 - O s21-modem relata registro, dados, VoLTE e SMS no SM-G998B em Linux (só Telstra). O unboundsrv não foi testado com chip.
 - Nada foi compilado, gravado ou testado no aparelho. Pendente: conferir os endereços do modem no DTBO HZC2 e fazer a etapa 1, só de leitura.
+
+### Conferência dos endereços do modem (2026-12-27)
+
+- Regiões de memória e PMU provados no HZC2: o `exynos2100.dts` público é idêntico ao que reproduz o DTB do aparelho.
+- Mailbox, SPI, `AP2CP_CFG` e regiões iguais nas oito placas p3s de dois ramos públicos. Os tamanhos dos overlays
+  batem com o HZC2, os hashes não; falta o `dtbo.img` HZC2 para provar.
+- Sequência de energia igual à fonte da Samsung para EVT1. Acrescentados ao estudo o clock do SSS e a trava por revisão do chip.
+- Nada compilado para o aparelho, gravado ou testado.
