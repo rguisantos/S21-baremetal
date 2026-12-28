@@ -104,15 +104,15 @@ commits `9a7841b` (pacote da Samsung, HYD5), `ebaac6c` (ramo `GXJE`) e `756951a`
 | Mailbox, SPI 11 a 15, SPI 476, `AP2CP_CFG`, divisão CP/VSS/IPC/PKTPROC, controle em `+0xc0` | Lidos no `dtbo` do aparelho, iguais nas oito revisões de placa; conferem também com a tabela HYK1 do unboundsrv | Provado no HZC2 |
 | Sequência de energia, bits e espera de 280 µs | Igual, na mesma ordem, a `pmucal_cp_exynos2100.h` da Samsung, sem mudança nos três commits | Confirmado na fonte da Samsung, não no binário HZC2 |
 | `CP_CTRL_S` (`0x3914`) por `0x82000700`, leitura 3 e escrita 4 | Igual em `pmucal_cp.h` | Idem |
-| Tabelas de clock MIF, CP_CPU e CP | Não conferidas. Vêm da ECT que o carregador deixa na memória | Pendente |
-| Índice (TOC) do firmware do modem | Lido no aparelho. Seis entradas, no formato que o s21-modem espera | Provado; falta o CRC do conteúdo |
+| Tabelas de clock MIF, CP_CPU e CP | Lidas na ECT do aparelho pela etapa 1; iguais às do unboundsrv | Provado no aparelho |
+| Índice (TOC) do firmware do modem | Lido no aparelho. Seis entradas, no formato que o s21-modem espera | Provado; CRC de BOOT, MAIN, VSS e INFO certos na etapa 1 |
 
 Os oito overlays do HZC2 e os do ramo público `GXJE`, compilados com `dtc -a 4`, diferem em nove linhas cada: endereços
 internos do kernel Linux (`kallsyms_*`, `_einittext`, `swapper_pg_dir`), que mudam a cada compilação. O resto é igual.
 
 A ordem curta que travou o aparelho do autor do unboundsrv também existe na fonte da Samsung, na pasta
-`exynos2100_evt0`. A ordem deste documento é a da pasta `exynos2100`, usada no chip de varejo (EVT1). A revisão do
-chip deste aparelho ainda não foi lida: a etapa 1 deve registrar `0x10000010` bits 23:20 e **recusar a etapa 2 se não for 1**.
+`exynos2100_evt0`. A ordem deste documento é a da pasta `exynos2100`, usada no chip de varejo (EVT1). A etapa 1
+leu `00111b09`: o chip deste aparelho é **EVT1.1**. A etapa 2 deve repetir a leitura e recusar se não for EVT1.
 
 ### Índice do firmware do modem
 
@@ -127,7 +127,7 @@ chip deste aparelho ainda não foi lida: a etapa 1 deve registrar `0x10000010` b
 | INFO | `0x42521e0` | `0x9000` | `0x2dc` | `0xecba2407` |
 
 Destino é o endereço do índice com a máscara `0x3fffffff`. Todas as partes cabem nas regiões, sem sobreposição, e VSS cai
-no início da região de voz. O CRC só pode ser conferido com a partição inteira: a etapa 1 pode calculá-lo no aparelho.
+no início da região de voz. A etapa 1 calculou os CRCs no aparelho, e todos conferem.
 Os arquivos recebidos não foram versionados no Git.
 
 ## IMEI e EFS
@@ -148,8 +148,8 @@ Um parâmetro de boot, `s21cp=N`, executa até a etapa N. Sem ele, nada é tocad
 
 | Etapa | O que faz | Escreve no hardware? | Passa se |
 |---|---|---|---|
-| 0 | No computador: conferir endereços no DTBO HZC2 e o índice do firmware | Não | **Feita em 27/12/2026**, exceto CRC e tabelas de clock |
-| 1 | Ler a revisão do chip, o estado do modem no PMU e o índice e o CRC da partição `radio` | Não | Valores no log e iOS igual ao de antes |
+| 0 | No computador: conferir endereços no DTBO HZC2 e o índice do firmware | Não | **Feita em 27/12/2026**; CRC e tabelas de clock vieram na etapa 1 |
+| 1 | Ler a revisão do chip, o estado do modem no PMU e o índice e o CRC da partição `radio` | Não | Valores no log e iOS igual ao de antes. **Passou em 27/12/2026** |
 | 2 | Ligar a energia do modem, ler o estado e desligar | Sim, energia | `CP_STATUS` vai a 1 e volta a 0; botões seguem funcionando |
 | 3 | Copiar o firmware para a RAM e pedir a assinatura | Sim, RAM e monitor seguro | Todas as verificações respondem 0 |
 | 4 | Partida completa, com a NV em RAM | Sim, modem ligado | Modem online por 10 minutos, sem reiniciar |
@@ -159,6 +159,25 @@ O rádio fica desligado nas etapas 1 a 5. Ligar o rádio e registrar na rede é 
 
 Regras: um kit por etapa; a etapa seguinte só começa com o log da anterior; a etapa 2 espera o resultado do calor do
 kit 126, porque o aparelho já reiniciou a 105 °C sem o modem ligado.
+
+### Resultado da etapa 1
+
+Kit `modem-1.zip`, kernel do run [52198924257](https://github.com/rguisantos/s21xnu/actions/runs/52198924257), log 135 (27/12/2026, no
+repositório privado de logs, SHA-256 `9f32f4fb…`). Primeira vez que o código do modem rodou no aparelho.
+
+| Leitura | Valor |
+|---|---|
+| Revisão do Exynos (`0x10000010`) | `00111b09`, EVT1.1 |
+| `CP_CONFIGURATION` / `CP_STATUS` | `0` / `0`: o carregador deixa o modem **desligado** |
+| `CP_OUT` / `CP_IN` | `00800003` / `0000000c`: bits 22 e 4 em 0, como a sequência espera |
+| `SYSTEM_OUT` / `VGPIO_TX_MONITOR` | `80400000` / `cde10000`: bits 9 e 29 em 0 |
+| Partição `radio` | 17920 blocos, 6 entradas; CRC certo em BOOT, MAIN, VSS e INFO |
+| MIF (MHz) | 3172 2730 2535 2288 2028 1716 1539 1352 1014 845 676 546 421 |
+| CP_CPU (MHz) | 1599 1498 1232 1066 933 800 600 400 300 |
+| CP (MHz) | 492 491 490 |
+
+A ECT traz os níveis do maior para o menor; o driver da Samsung os entrega ao modem do menor para o maior. O log não tem pânico nem
+reinício por calor. As falhas do `bluetoothd` são do kit 126, que serviu de base.
 
 ## Depois do primeiro passo
 
@@ -173,7 +192,6 @@ foi testado aqui.
 
 ## Dúvidas em aberto
 
-- Em que estado o S-Boot deixa o modem quando o iOS começa? A etapa 1 responde.
 - O monitor seguro aceita estes pedidos vindos do nosso kernel? O UFS já usa SMC, mas não estes comandos.
 - A região do modem pode ser lida antes de ligá-lo? A referência avisa que a leitura pode falhar; a etapa 1 não tenta.
 - O que acontece se o iOS reiniciar com o modem ligado? O reinício deve antes desligar o modem; falta projetar.

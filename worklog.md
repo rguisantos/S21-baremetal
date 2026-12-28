@@ -5821,3 +5821,8 @@ Todo o trabalho desenvolvido nos kits 56–108 foi consolidado na `main` de `rgu
   provados no HZC2; índice do firmware lido. Pendentes: CRC do firmware e tabelas de clock.
 - Sequência de energia igual à fonte da Samsung para EVT1. Acrescentados ao estudo o clock do SSS e a trava por revisão do chip.
 - Nada compilado para o aparelho, gravado ou testado.
+
+### Etapa 1 do modem no aparelho (2026-12-27, log 135)
+
+- Só leitura, completa: chip EVT1.1, modem desligado pelo carregador, firmware íntegro (4 CRCs) e tabelas de clock lidas.
+- Próxima etapa (2, ligar e desligar a energia do modem): depende do sim do dono e do backup de `efs`, `sec_efs`, `cpefs` e `radio`.
