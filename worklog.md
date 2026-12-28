@@ -5821,3 +5821,10 @@ Todo o trabalho desenvolvido nos kits 56–108 foi consolidado na `main` de `rgu
   (run 52053854574, em máquina Intel).
 - Pendente: o teste no aparelho, começando pelo Bluetooth. O desligamento completo (PMIC) e o sensor de luz seguem no ramo
   `claude/kit125`.
+
+## Firmware do decodificador de vídeo no pacote do iOS (2026-12-28)
+- `lab/s21xnu-p3s/video/mfc_drop_add.py` acrescenta o `/vendor/firmware/mfc_fw.bin` do próprio aparelho ao pacote do `s21drop`, como
+  `/usr/bin/mfc_fw.bin`, sem mexer nos arquivos que já estão lá. Simula por padrão; grava só com `--confirmar GRAVAR-VIDEO`.
+  Grava os dados novos depois do fim do pacote e o cabeçalho por último. O firmware é da Samsung e não entra no git.
+- Serve às etapas `s21mfc=3` e `s21mfc=4` do kernel (`rguisantos/s21xnu`, ramo `claude/kit-video`, `docs/video-mfc.md`).
+- Validado: `lab/s21xnu-p3s/video/test_mfc_drop_add.py`, 7 testes com um arquivo comum no lugar da userdata. **Nada rodou no aparelho.**

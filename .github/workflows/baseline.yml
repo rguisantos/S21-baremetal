@@ -64,6 +64,7 @@ jobs:
           python3 lab/s21xnu-p3s/storage/test_ipsw_members.py
           python3 lab/s21xnu-p3s/wifi/test_wifi_fw_write.py
           python3 lab/s21xnu-p3s/gpu/test_gpu_drop_write.py
+          python3 lab/s21xnu-p3s/video/test_mfc_drop_add.py
           bash -n lab/s21xnu-p3s/storage/ci_ios_root.sh
       - name: Fetch pinned s21xnu and run p3s profile and LK handoff in QEMU
         run: |
