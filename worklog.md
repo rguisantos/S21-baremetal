@@ -5806,3 +5806,23 @@ Todo o trabalho desenvolvido nos kits 56–108 foi consolidado na `main` de `rgu
   - `0232` + `0234`: sonda `BCM4389` Bluetooth UART1 (`0x10840000`) + `PE_halt_restart` incondicional via `PMU_PS_HOLD_CONTROL` (`0x1586030c`) + retenção de linhas `bt:`/`haptic:`/`s21 halt:` no pstore (kit 108, pendente de teste no aparelho).
 - Evidências públicas registradas em `docs/references/tracker-s21u-20261208.md` e `docs/references/tracker-s21u-20261209.md`.
 
+## Estudo do modem S5123 (2026-12-27)
+
+- Leitura de unboundsrv `670182c`, s21-modem `1cd7f76`, Jesvi-iOS `1b184e5` e iTensor `92a29f7`. Resultado e plano em etapas em [docs/modem-s5123-p3s.md](docs/modem-s5123-p3s.md).
+- O s21-modem relata registro, dados, VoLTE e SMS no SM-G998B em Linux (só Telstra). O unboundsrv não foi testado com chip.
+- Nada foi compilado, gravado ou testado no aparelho. Próxima etapa: a 1, só de leitura.
+
+### Conferência dos endereços do modem (2026-12-27)
+
+- Regiões de memória e PMU provados no HZC2: o `exynos2100.dts` público é idêntico ao que reproduz o DTB do aparelho.
+- Mailbox, SPI, `AP2CP_CFG` e regiões iguais nas oito placas p3s de dois ramos públicos. Os tamanhos dos overlays
+  batem com o HZC2; os hashes diferem só por endereços internos do kernel Linux.
+- O dono enviou o `dtbo` do aparelho (idêntico ao HZC2 original) e o início de `radio`. Mailbox, SPI, `AP2CP_CFG` e regiões
+  provados no HZC2; índice do firmware lido. Pendentes: CRC do firmware e tabelas de clock.
+- Sequência de energia igual à fonte da Samsung para EVT1. Acrescentados ao estudo o clock do SSS e a trava por revisão do chip.
+- Nada compilado para o aparelho, gravado ou testado.
+
+### Etapa 1 do modem no aparelho (2026-12-27, log 135)
+
+- Só leitura, completa: chip EVT1.1, modem desligado pelo carregador, firmware íntegro (4 CRCs) e tabelas de clock lidas.
+- Próxima etapa (2, ligar e desligar a energia do modem): depende do sim do dono e do backup de `efs`, `sec_efs`, `cpefs` e `radio`.
