@@ -101,8 +101,8 @@ Não religar o CommCenter antes disso: sem modem que responda, ele entra em repe
 Os créditos são os declarados nos `CREDITS.md` dos projetos; a origem de cada linha não foi auditada. Arquivos de ajuste de cor e firmware da Qualcomm não
 estão nos repositórios e não nos servem.
 
-**Regra do projeto:** código de terceiros só entra com o sim do Romário. Este estudo não trouxe nenhum. O sim de 28/12/2026 para a câmera cobria o
-Jesvi, não o ios-redfin.
+**Regra do projeto:** código de terceiros só entra com o sim do Romário. Este estudo não trouxe nenhum. Em 28/12/2026 (UTC) ele
+disse sim ao código do ios-redfin e do NamiOS para câmera (parte iOS e giro de imagem) e vídeo (testes), com créditos e licenças. O modem não entrou na pergunta.
 
 ## Ordem sugerida
 
