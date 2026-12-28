@@ -5806,3 +5806,9 @@ Todo o trabalho desenvolvido nos kits 56–108 foi consolidado na `main` de `rgu
   - `0232` + `0234`: sonda `BCM4389` Bluetooth UART1 (`0x10840000`) + `PE_halt_restart` incondicional via `PMU_PS_HOLD_CONTROL` (`0x1586030c`) + retenção de linhas `bt:`/`haptic:`/`s21 halt:` no pstore (kit 108, pendente de teste no aparelho).
 - Evidências públicas registradas em `docs/references/tracker-s21u-20261208.md` e `docs/references/tracker-s21u-20261209.md`.
 
+
+## Comparação com NamiOS e ios-redfin (2026-12-27)
+
+Estudo por leitura, sem código trazido e sem teste no aparelho: `docs/namios-comparacao-p3s.md`. O `ios-redfin` (Pixel 5) roda o mesmo iOS
+16.7.16 (20H392) e o mesmo XNU 8796.141.3 que nós; a parte iOS da câmera dele é candidata a substituir a do Jesvi (16.5). Pendente: sim do
+Romário para usar código dele; giro de 90° no substituto do `AppleM2ScalerCSCDriver` (`0145`/`0219`).

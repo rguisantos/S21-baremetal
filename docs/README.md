@@ -11,6 +11,7 @@
 | [s21xnu-spen-p3s.md](s21xnu-spen-p3s.md) | S Pen (Wacom W9020) |
 | [kernel-ksu.md](kernel-ksu.md) | Kernel Android com KernelSU Next |
 | [estudo-oneios-p3s.md](estudo-oneios-p3s.md) | Estudo do OneiOS (alternativa avaliada) |
+| [namios-comparacao-p3s.md](namios-comparacao-p3s.md) | NamiOS e ios-redfin (iOS 16.7.16): o que serve para vídeo, câmera e modem |
 | [references/tracker-s21u-20261201.md](references/tracker-s21u-20261201.md) | Estado inicial observado por área (kits iniciais) |
 | [references/tracker-s21u-20261204-display.md](references/tracker-s21u-20261204-display.md) | Correções de crashes de CoreImage/Lock Screen e page flip DPU (kits 51–54) |
 | [references/tracker-s21u-20261208.md](references/tracker-s21u-20261208.md) | Tela 120 Hz HS120, brilho manual, Metal escopado (Astronomia), estabilidade e térmica (kits 86–97) |
